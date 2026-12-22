@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Head, router, Link } from "@inertiajs/react";
-import Swal from "sweetalert2";
-import DashboardLayout from "@/Layouts/DashboardLayout";
-import Pagination from "@/Components/Dashboard/Pagination";
+import { Toaster } from "react-hot-toast";
 import Navbar from "@/Components/Landing/Navbar";
+import CustomerHealthModal from "@/Components/CustomerHealthModal";
 import {
     IconCalendarEvent,
     IconChecklist,
@@ -11,8 +10,6 @@ import {
     IconNotes,
     IconPlayerPlay,
     IconUser,
-    IconX,
-    IconFileTypePdf,
 } from "@tabler/icons-react";
 
 const applyFilters = (filters) => {
@@ -88,23 +85,13 @@ const updateAttendance = (bookingType, bookingId, attendanceStatus) => {
 
 export default function MyFlow({ sessions = [], stats = {}, filters = {}, classTypeOptions = {} }) {
     const [selectedQuestionnaire, setSelectedQuestionnaire] = useState(null);
+    const [riskOverrides, setRiskOverrides] = useState({});
+    const [recordsCountOverrides, setRecordsCountOverrides] = useState({});
 
-    // Fitur: Tutup Pop-up otomatis saat menekan tombol ESC di Keyboard
-    useEffect(() => {
-        const handleKeyDown = (event) => {
-            if (event.key === "Escape") {
-                setSelectedQuestionnaire(null);
-            }
-        };
-
-        if (selectedQuestionnaire) {
-            window.addEventListener("keydown", handleKeyDown);
-        }
-
-        return () => {
-            window.removeEventListener("keydown", handleKeyDown);
-        };
-    }, [selectedQuestionnaire]);
+    const getClientRiskLevel = (client) =>
+        (client.customer_id && riskOverrides[client.customer_id]) ||
+        client.medical_risk_level ||
+        "normal";
 
     const handleFilterChange = (key, value) => {
         applyFilters({
@@ -124,15 +111,36 @@ export default function MyFlow({ sessions = [], stats = {}, filters = {}, classT
 
     const openQuestionnaire = (client) => {
         setSelectedQuestionnaire({
-            customerId: client.customer_id,
-            clientName: client.name || "-",
+            customer: {
+                id: client.customer_id,
+                name: client.name || "-",
+                medical_risk_level: getClientRiskLevel(client),
+                medical_records_count:
+                    (client.customer_id && recordsCountOverrides[client.customer_id]) ??
+                    client.medical_records_count ??
+                    0,
+            },
             answers: client.questionnaire_answers || [],
         });
+    };
+
+    const handleRiskLevelUpdated = (customerId, newRiskLevel) => {
+        setRiskOverrides((prev) => ({ ...prev, [customerId]: newRiskLevel }));
+        setSelectedQuestionnaire((prev) =>
+            prev && prev.customer?.id === customerId
+                ? { ...prev, customer: { ...prev.customer, medical_risk_level: newRiskLevel } }
+                : prev
+        );
+    };
+
+    const handleRecordsChanged = (customerId, newCount) => {
+        setRecordsCountOverrides((prev) => ({ ...prev, [customerId]: newCount }));
     };
 
     return (
         <>
             <Head title="My Flow" />
+            <Toaster position="top-center" />
 
             <div className="min-h-screen bg-gradient-to-b from-wellness-beige to-white text-wellness-text">
                 <Navbar currentKey={null} />
@@ -311,12 +319,24 @@ export default function MyFlow({ sessions = [], stats = {}, filters = {}, classT
                                                             <button
                                                                 type="button"
                                                                 onClick={() => openQuestionnaire(client)}
-                                                                className="rounded-full border border-sky-200 px-3 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-50"
+                                                                className="relative rounded-full border border-sky-200 px-3 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-50"
                                                             >
                                                                 <span className="inline-flex items-center gap-1">
                                                                     <IconNotes size={14} />
                                                                     Kuesioner
                                                                 </span>
+                                                                {getClientRiskLevel(client) === "high" && (
+                                                                    <span
+                                                                        title="Risiko Tinggi"
+                                                                        className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white"
+                                                                    />
+                                                                )}
+                                                                {getClientRiskLevel(client) === "medium" && (
+                                                                    <span
+                                                                        title="Perlu Modifikasi"
+                                                                        className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white"
+                                                                    />
+                                                                )}
                                                             </button>
                                                         </div>
                                                     </div>
@@ -333,81 +353,15 @@ export default function MyFlow({ sessions = [], stats = {}, filters = {}, classT
                 </section>
             </div>
 
-            {selectedQuestionnaire && (
-                /* BACKDROP (Lapisan Hitam Transparan) 
-                   Ditambahkan onClick untuk menutup saat luar area diklik
-                */
-                <div 
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm px-4"
-                    onClick={() => setSelectedQuestionnaire(null)}
-                >
-                    {/* KOTAK KONTEN POP-UP 
-                       Ditambahkan e.stopPropagation() agar saat form/text di klik tidak ikut close
-                    */}
-                    <div 
-                        className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="mb-4 flex items-center justify-between gap-3">
-                            <h3 className="text-lg font-semibold text-slate-800">
-                                Kuesioner Peserta - {selectedQuestionnaire.clientName}
-                            </h3>
-                            <button
-                                type="button"
-                                onClick={() => setSelectedQuestionnaire(null)}
-                                className="rounded-full p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-                            >
-                                <IconX size={18} />
-                            </button>
-                        </div>
-
-                        {selectedQuestionnaire.answers.length ? (
-                            <div className="space-y-3">
-                                {selectedQuestionnaire.answers.map((item, index) => (
-                                    <div
-                                        key={`${item.question}-${index}`}
-                                        className="rounded-xl border border-slate-200 p-4"
-                                    >
-                                        <p className="text-sm font-semibold text-slate-700">
-                                            {index + 1}. {item.question}
-                                        </p>
-                                        <p className="mt-2 text-sm text-slate-600">
-                                            {item.answer || "-"}
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="text-sm text-slate-500">
-                                Peserta ini belum mengisi data kuesioner.
-                            </p>
-                        )}
-
-                        <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
-                            {selectedQuestionnaire.customerId ? (
-                                <a
-                                    href={route("user.my-flow.questionnaire.export-pdf", selectedQuestionnaire.customerId)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition shadow-sm"
-                                >
-                                    <IconFileTypePdf size={16} />
-                                    Export PDF
-                                </a>
-                            ) : (
-                                <span />
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => setSelectedQuestionnaire(null)}
-                                className="rounded-full border border-slate-200 px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 transition"
-                            >
-                                Tutup
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <CustomerHealthModal
+                customer={selectedQuestionnaire?.customer || null}
+                mode="trainer"
+                initialTab="questionnaire"
+                trainerAnswers={selectedQuestionnaire?.answers || []}
+                onClose={() => setSelectedQuestionnaire(null)}
+                onRiskLevelUpdated={handleRiskLevelUpdated}
+                onRecordsChanged={handleRecordsChanged}
+            />
         </>
     );
 }

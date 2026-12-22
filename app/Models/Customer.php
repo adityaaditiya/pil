@@ -17,7 +17,7 @@ class Customer extends Model
      * @var array
      */
     protected $fillable = [
-        'user_id', 'name', 'no_telp', 'address', 'gender', 'date_of_birth', 'photo', 'credit'
+        'user_id', 'name', 'no_telp', 'address', 'gender', 'date_of_birth', 'photo', 'credit', 'medical_risk_level'
     ];
 
     protected $casts = [
@@ -32,5 +32,10 @@ class Customer extends Model
     public function questionnaireAnswers(): HasMany
     {
         return $this->hasMany(CustomerAnswer::class);
+    }
+
+    public function medicalRecords(): HasMany
+    {
+        return $this->hasMany(CustomerMedicalRecord::class)->orderByDesc('recorded_at')->orderByDesc('created_at');
     }
 }

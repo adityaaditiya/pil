@@ -58,6 +58,7 @@ class RoleSeeder extends Seeder
         'report-authorizations-access',
         'report-stock-mutations-access',
         'report-trainers-access',
+        'report-medical-records-access',
         'profits-access',
     ]);
 

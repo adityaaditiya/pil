@@ -46,7 +46,7 @@ class CustomerController extends Controller
                         $userQuery->where('email', 'like', '%' . $search . '%');
                     });
             });
-        })->with(['user:id,email', 'user.roles:id,name'])->latest()->paginate(8)->withQueryString();
+        })->with(['user:id,email', 'user.roles:id,name'])->withCount('medicalRecords')->latest()->paginate(8)->withQueryString();
 
         //return inertia
         return Inertia::render('Dashboard/Customers/Index', [

@@ -60,7 +60,9 @@ class TrainerFlowController extends Controller
                     ->select('id', 'timetable_id', 'user_id', 'status', 'attendance_status')
                     ->where('status', 'confirmed'),
                 'bookings.user:id,name',
-                'bookings.user.customer:id,user_id',
+                'bookings.user.customer' => fn ($query) => $query
+                    ->select('id', 'user_id', 'medical_risk_level')
+                    ->withCount('medicalRecords'),
                 'bookings.user.customer.questionnaireAnswers' => fn ($query) => $query
                     ->select('id', 'customer_id', 'question_id', 'answer_value')
                     ->with('question:id,question_text,order'),
@@ -80,7 +82,9 @@ class TrainerFlowController extends Controller
                 'bookings' => fn ($query) => $query
                     ->select('id', 'appointment_id', 'customer_id', 'session_name', 'status', 'attendance_status')
                     ->where('status', 'confirmed'),
-                'bookings.customer:id,name',
+                'bookings.customer' => fn ($query) => $query
+                    ->select('id', 'name', 'medical_risk_level')
+                    ->withCount('medicalRecords'),
                 'bookings.customer.questionnaireAnswers' => fn ($query) => $query
                     ->select('id', 'customer_id', 'question_id', 'answer_value')
                     ->with('question:id,question_text,order'),
@@ -193,6 +197,8 @@ class TrainerFlowController extends Controller
                 'id' => $booking->id,
                 'name' => $booking->user?->name ?? '-',
                 'customer_id' => $booking->user?->customer?->id,
+                'medical_risk_level' => $booking->user?->customer?->medical_risk_level ?? 'normal',
+                'medical_records_count' => (int) ($booking->user?->customer?->medical_records_count ?? 0),
                 'questionnaire_answers' => $this->mapQuestionnaireAnswers($booking->user?->customer?->questionnaireAnswers),
                 'booking_status' => $booking->status,
                 'attendance_status' => $booking->attendance_status ?? 'pending',
@@ -221,6 +227,8 @@ class TrainerFlowController extends Controller
                 'id' => $booking->id,
                 'name' => $booking->customer?->name ?? '-',
                 'customer_id' => $booking->customer?->id,
+                'medical_risk_level' => $booking->customer?->medical_risk_level ?? 'normal',
+                'medical_records_count' => (int) ($booking->customer?->medical_records_count ?? 0),
                 'questionnaire_answers' => $this->mapQuestionnaireAnswers($booking->customer?->questionnaireAnswers),
                 'booking_status' => $booking->status,
                 'attendance_status' => $booking->attendance_status ?? 'pending',

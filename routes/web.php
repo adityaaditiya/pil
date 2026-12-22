@@ -7,6 +7,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Apps\CashEntryController;
 use App\Http\Controllers\Apps\ClassCategoryController;
 use App\Http\Controllers\Apps\CustomerController;
+use App\Http\Controllers\Apps\CustomerMedicalRecordController;
 use App\Http\Controllers\Apps\LandingPageSettingController;
 use App\Http\Controllers\Apps\PaymentSettingController;
 use App\Http\Controllers\Apps\ProductController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Reports\ProfitReportController;
 use App\Http\Controllers\Reports\AuthorizationReportController;
 use App\Http\Controllers\Reports\CashReportController;
+use App\Http\Controllers\Reports\MedicalRecordReportController;
 use App\Http\Controllers\Reports\SalesReportController;
 use App\Http\Controllers\Reports\SoldItemsReportController;
 use App\Http\Controllers\Reports\StockMutationReportController;
@@ -110,6 +112,10 @@ Route::middleware('auth')->get('/user/my-form/export-pdf', [UserFormController::
 Route::middleware('auth')->get('/user/my-flow', [TrainerFlowController::class, 'index'])->name('user.my-flow');
 Route::middleware('auth')->patch('/user/my-flow/attendance', [TrainerFlowController::class, 'updateAttendance'])->name('user.my-flow.attendance');
 Route::middleware('auth')->get('/user/my-flow/questionnaire/{customer}/export-pdf', [TrainerFlowController::class, 'exportQuestionnairePdf'])->name('user.my-flow.questionnaire.export-pdf');
+Route::middleware('auth')->get('/customers/{customer}/medical-records', [CustomerMedicalRecordController::class, 'index'])->name('customers.medical-records.index');
+Route::middleware('auth')->post('/customers/{customer}/medical-records', [CustomerMedicalRecordController::class, 'store'])->name('customers.medical-records.store');
+Route::middleware('auth')->patch('/customers/{customer}/risk-level', [CustomerMedicalRecordController::class, 'updateRiskLevel'])->name('customers.risk-level.update');
+Route::middleware('auth')->delete('/medical-records/{medicalRecord}', [CustomerMedicalRecordController::class, 'destroy'])->name('medical-records.destroy');
 
 Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     Route::get('/', [DashboardController::class, 'index'])->middleware(['auth', 'verified', 'permission:dashboard-access'])->name('dashboard');
@@ -165,7 +171,7 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
         ->name('questions.move');
 
     Route::get('customers/{customer}/questionnaire/data', [CustomerQuestionnaireController::class, 'show'])
-        ->middleware('permission:customers-access')
+        ->middleware('permission:customers-access|report-medical-records-access')
         ->name('customers.questionnaire.show');
     Route::get('customers/{customer}/questionnaire', [CustomerQuestionnaireController::class, 'edit'])
         ->middleware('permission:customers-edit')
@@ -428,6 +434,9 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     Route::get('/reports/trainers', [TrainerReportController::class, 'index'])->middleware('permission:report-trainers-access')->name('reports.trainers.index');
     Route::get('/reports/trainers/export', [TrainerReportController::class, 'export'])->middleware('permission:report-trainers-access')->name('reports.trainers.export');
     Route::get('/reports/trainers/export-pdf', [TrainerReportController::class, 'exportPdf'])->middleware('permission:report-trainers-access')->name('reports.trainers.export-pdf');
+    Route::get('/reports/medical-records', [MedicalRecordReportController::class, 'index'])->middleware('permission:report-medical-records-access')->name('reports.medical-records.index');
+    Route::get('/reports/medical-records/export', [MedicalRecordReportController::class, 'export'])->middleware('permission:report-medical-records-access')->name('reports.medical-records.export');
+    Route::get('/reports/medical-records/export-pdf', [MedicalRecordReportController::class, 'exportPdf'])->middleware('permission:report-medical-records-access')->name('reports.medical-records.export-pdf');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

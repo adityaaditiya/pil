@@ -34,6 +34,7 @@ import {
     IconYoga,
     IconExchange,
     IconCalendarPlus,
+    IconHeartbeat,
     IconLogout,
 } from "@tabler/icons-react";
 import hasAnyPermission from "./Permission";
@@ -429,6 +430,13 @@ function Menu() {
                     active: url.startsWith("/dashboard/reports/trainers"),
                     icon: <IconUsers size={20} strokeWidth={1.5} />,
                     permissions: hasAnyPermission(["report-trainers-access"]),
+                },
+                {
+                    title: "Laporan Rekam Medis",
+                    href: route("reports.medical-records.index"),
+                    active: url.startsWith("/dashboard/reports/medical-records"),
+                    icon: <IconHeartbeat size={20} strokeWidth={1.5} />,
+                    permissions: hasAnyPermission(["report-medical-records-access"]),
                 },
                 {
                     title: "Laporan Keuangan Cash",
