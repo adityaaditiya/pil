@@ -66,17 +66,21 @@ class CustomerMedicalRecordController extends Controller
         $user = $request->user();
         abort_unless($this->canAccessMedicalRecords($user), 403);
 
+        $isTrainerOnly = $this->isTrainerOnly($user);
+
         $validated = $request->validate([
             'recorded_at' => ['required', 'date'],
-            'trainer_id' => ['nullable', 'integer', 'exists:trainers,id'],
+            'trainer_id' => [$isTrainerOnly ? 'nullable' : 'required', 'integer', 'exists:trainers,id'],
             'condition' => ['required', 'string', 'max:255'],
             'treatment_note' => ['required', 'string'],
             'progress_status' => ['required', Rule::in(array_keys(CustomerMedicalRecord::PROGRESS_STATUS_LABELS))],
+        ], [
+            'trainer_id.required' => 'Trainer / Coach wajib dipilih.',
         ]);
 
         $trainerId = $validated['trainer_id'] ?? null;
 
-        if ($this->isTrainerOnly($user)) {
+        if ($isTrainerOnly) {
             $trainerId = $user->trainer?->id;
         }
 
@@ -90,12 +94,19 @@ class CustomerMedicalRecordController extends Controller
             'progress_status' => $validated['progress_status'],
         ]);
 
+        if ($validated['progress_status'] === 'recovered') {
+            $customer->update([
+                'medical_risk_level' => 'normal',
+            ]);
+        }
+
         $record->load(['trainer.user.customer', 'creator:id,name']);
 
         return response()->json([
             'success' => true,
             'message' => 'Catatan medis berhasil disimpan.',
             'record' => $this->formatRecord($record),
+            'medical_risk_level' => $customer->medical_risk_level ?? 'normal',
         ], 201);
     }
 

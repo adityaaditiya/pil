@@ -44,7 +44,7 @@ export const PROGRESS_STATUS_LABELS = {
 
 export const RISK_LEVEL_OPTIONS = [
     { value: "normal", label: "Normal" },
-    { value: "medium", label: "Perlu Modifikasi" },
+    { value: "medium", label: "Perlu Penanganan" },
     { value: "high", label: "Risiko Tinggi" },
 ];
 
@@ -226,6 +226,12 @@ export default function CustomerHealthModal({
 
             const res = await axios.post(route("customers.medical-records.store", customer.id), payload);
             const newRecord = res.data?.record;
+            const updatedRiskLevel = res.data?.medical_risk_level;
+
+            if (updatedRiskLevel && (updatedRiskLevel !== riskLevel || payload.progress_status === "recovered")) {
+                setRiskLevel(updatedRiskLevel);
+                onRiskLevelUpdated?.(customer.id, updatedRiskLevel);
+            }
 
             if (newRecord) {
                 const updatedRecords = [newRecord, ...medicalRecords].sort((a, b) => {
@@ -589,7 +595,7 @@ export default function CustomerHealthModal({
 
                                                 <div>
                                                     <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                                                        Trainer / Coach
+                                                        Trainer / Coach <span className="text-rose-500">*</span>
                                                     </label>
                                                     {isTrainerOnly ? (
                                                         <input
@@ -600,6 +606,7 @@ export default function CustomerHealthModal({
                                                         />
                                                     ) : (
                                                         <select
+                                                            required
                                                             value={formData.trainer_id}
                                                             onChange={(e) =>
                                                                 setFormData((prev) => ({
@@ -680,7 +687,7 @@ export default function CustomerHealthModal({
 
                                             <div>
                                                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                                                    Penanganan / Modifikasi <span className="text-rose-500">*</span>
+                                                    Penanganan <span className="text-rose-500">*</span>
                                                 </label>
                                                 <textarea
                                                     rows={3}

@@ -115,6 +115,7 @@ const MedicalRecords = ({ records, summary, trainers = [], filters }) => {
 
     const safeSummary = {
         total_records: summary?.total_records ?? 0,
+        unique_customers: summary?.unique_customers ?? 0,
         needs_attention: summary?.needs_attention ?? 0,
         in_progress: summary?.in_progress ?? 0,
         improving_or_recovered: summary?.improving_or_recovered ?? 0,
@@ -124,28 +125,28 @@ const MedicalRecords = ({ records, summary, trainers = [], filters }) => {
         {
             title: "Total Catatan",
             value: safeSummary.total_records.toLocaleString("id-ID"),
-            description: "Total rekam medis sesuai filter",
+            description: `Dari ${safeSummary.unique_customers.toLocaleString("id-ID")} pelanggan`,
             icon: <IconClipboardHeart />,
             gradient: "from-primary-500 to-primary-700",
         },
         {
             title: "Perlu Pantauan",
             value: safeSummary.needs_attention.toLocaleString("id-ID"),
-            description: "Status baru / risiko tinggi",
+            description: "Pelanggan berstatus perlu pantauan",
             icon: <IconAlertTriangle />,
             gradient: "from-warning-600 to-warning-800",
         },
         {
             title: "Dalam Penanganan",
             value: safeSummary.in_progress.toLocaleString("id-ID"),
-            description: "Sedang dalam modifikasi sesi",
+            description: "Pelanggan dalam penanganan",
             icon: <IconStethoscope />,
             gradient: "from-accent-500 to-accent-700",
         },
         {
             title: "Membaik / Pulih",
             value: safeSummary.improving_or_recovered.toLocaleString("id-ID"),
-            description: "Progres membaik atau pulih",
+            description: "Pelanggan membaik / pulih",
             icon: <IconProgressCheck />,
             gradient: "from-warning-500 to-warning-600",
         },
@@ -157,6 +158,13 @@ const MedicalRecords = ({ records, summary, trainers = [], filters }) => {
             preserveScroll: true,
             preserveState: true,
         });
+    };
+
+    const handleRiskLevelUpdated = (customerId, newRiskLevel) => {
+        setSelectedCustomer((prev) =>
+            prev && prev.id === customerId ? { ...prev, medical_risk_level: newRiskLevel } : prev
+        );
+        syncReportData();
     };
 
     return (
@@ -321,7 +329,7 @@ const MedicalRecords = ({ records, summary, trainers = [], filters }) => {
                                             Keluhan / Kondisi
                                         </th>
                                         <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
-                                            Penanganan / Modifikasi
+                                            Penanganan
                                         </th>
                                         <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                                             Status Progres
@@ -356,7 +364,7 @@ const MedicalRecords = ({ records, summary, trainers = [], filters }) => {
                                                     )}
                                                     {item.customer?.medical_risk_level === "medium" && (
                                                         <span
-                                                            title="Perlu Modifikasi"
+                                                            title="Perlu Penanganan"
                                                             className="w-2.5 h-2.5 rounded-full bg-amber-400 flex-shrink-0"
                                                         />
                                                     )}
@@ -449,7 +457,7 @@ const MedicalRecords = ({ records, summary, trainers = [], filters }) => {
                 mode="dashboard"
                 initialTab="medical"
                 onClose={() => setSelectedCustomer(null)}
-                onRiskLevelUpdated={syncReportData}
+                onRiskLevelUpdated={handleRiskLevelUpdated}
                 onRecordsChanged={syncReportData}
             />
         </>

@@ -19,7 +19,7 @@ class CustomerMedicalRecord extends Model
 
     public const RISK_LEVEL_LABELS = [
         'normal' => 'Normal',
-        'medium' => 'Perlu Modifikasi',
+        'medium' => 'Perlu Penanganan',
         'high' => 'Risiko Tinggi',
     ];
 

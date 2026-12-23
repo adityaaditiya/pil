@@ -333,7 +333,7 @@ export default function MyFlow({ sessions = [], stats = {}, filters = {}, classT
                                                                 )}
                                                                 {getClientRiskLevel(client) === "medium" && (
                                                                     <span
-                                                                        title="Perlu Modifikasi"
+                                                                        title="Perlu Penanganan"
                                                                         className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white"
                                                                     />
                                                                 )}

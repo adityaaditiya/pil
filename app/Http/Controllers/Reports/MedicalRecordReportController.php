@@ -43,15 +43,7 @@ class MedicalRecordReportController extends Controller
                 ] : null,
             ]);
 
-        $summary = [
-            'total_records' => (clone $baseQuery)->count(),
-            'needs_attention' => (clone $baseQuery)->where(function (Builder $query) {
-                $query->where('progress_status', 'new')
-                    ->orWhereHas('customer', fn (Builder $customerQuery) => $customerQuery->where('medical_risk_level', 'high'));
-            })->count(),
-            'in_progress' => (clone $baseQuery)->where('progress_status', 'in_progress')->count(),
-            'improving_or_recovered' => (clone $baseQuery)->whereIn('progress_status', ['improving', 'recovered'])->count(),
-        ];
+        $summary = $this->buildSummary($baseQuery);
 
         $trainers = Trainer::query()
             ->forTrainerRole()
@@ -141,11 +133,7 @@ class MedicalRecordReportController extends Controller
             $record->progress_status_label,
         ])->all();
 
-        $needsAttentionCount = $items->filter(
-            fn (CustomerMedicalRecord $record) => $record->progress_status === 'new' || ($record->customer?->medical_risk_level === 'high')
-        )->count();
-        $inProgressCount = $items->where('progress_status', 'in_progress')->count();
-        $improvingOrRecoveredCount = $items->whereIn('progress_status', ['improving', 'recovered'])->count();
+        $summary = $this->buildSummary($baseQuery);
 
         $periodLabel = ($filters['start_date'] || $filters['end_date'])
             ? 'PERIODE : ' . ($filters['start_date'] ?: 'Awal') . ' s/d ' . ($filters['end_date'] ?: 'Sekarang')
@@ -162,10 +150,11 @@ class MedicalRecordReportController extends Controller
                 'rows' => $rows,
                 'column_widths' => [0.35, 0.85, 1.25, 0.85, 1.0, 1.65, 2.0, 1.05],
                 'footer_lines' => [
-                    'Total Catatan: ' . number_format($items->count(), 0, ',', '.')
-                        . ' | Perlu Pantauan / Risiko Tinggi: ' . number_format($needsAttentionCount, 0, ',', '.')
-                        . ' | Dalam Penanganan: ' . number_format($inProgressCount, 0, ',', '.')
-                        . ' | Membaik / Pulih: ' . number_format($improvingOrRecoveredCount, 0, ',', '.'),
+                    'Total Catatan: ' . number_format($summary['total_records'], 0, ',', '.')
+                        . ' (' . number_format($summary['unique_customers'], 0, ',', '.') . ' pelanggan)'
+                        . ' | Perlu Pantauan: ' . number_format($summary['needs_attention'], 0, ',', '.')
+                        . ' | Dalam Penanganan: ' . number_format($summary['in_progress'], 0, ',', '.')
+                        . ' | Membaik / Pulih: ' . number_format($summary['improving_or_recovered'], 0, ',', '.'),
                 ],
             ]],
             'landscape'
@@ -175,6 +164,28 @@ class MedicalRecordReportController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="laporan-rekam-medis.pdf"',
         ]);
+    }
+
+    private function buildSummary(Builder $baseQuery): array
+    {
+        $filteredRecords = (clone $baseQuery)
+            ->setEagerLoads([])
+            ->select(['id', 'customer_id', 'recorded_at', 'progress_status'])
+            ->orderByDesc('recorded_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $latestPerCustomer = $filteredRecords
+            ->whereNotNull('customer_id')
+            ->unique('customer_id');
+
+        return [
+            'total_records' => $filteredRecords->count(),
+            'unique_customers' => $latestPerCustomer->count(),
+            'needs_attention' => $latestPerCustomer->where('progress_status', 'new')->count(),
+            'in_progress' => $latestPerCustomer->where('progress_status', 'in_progress')->count(),
+            'improving_or_recovered' => $latestPerCustomer->whereIn('progress_status', ['improving', 'recovered'])->count(),
+        ];
     }
 
     private function buildFilters(Request $request): array
