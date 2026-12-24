@@ -138,8 +138,10 @@ class PilatesTimetableController extends Controller
                 'bookings' => fn ($query) => $query
                     ->select('id', 'timetable_id', 'user_id', 'participants', 'invoice', 'status', 'attendance_status')
                     ->where('status', 'confirmed'),
-                'bookings.user:id,name',
-                'bookings.user.customer:id,user_id',
+                'bookings.user:id,name,email',
+                'bookings.user.customer' => fn ($query) => $query
+                    ->select('id', 'user_id', 'name', 'no_telp', 'medical_risk_level')
+                    ->withCount('medicalRecords'),
             ])
             ->withSum(['bookings as booked_slots' => fn ($query) => $query->where('status', 'confirmed')], 'participants')
             ->whereBetween('start_at', [$startDate->clone()->timezone('Asia/Jakarta'), $endDate->clone()->timezone('Asia/Jakarta')])
@@ -179,6 +181,11 @@ class PilatesTimetableController extends Controller
                         'name' => $booking->user?->name ?? '-',
                         'invoice' => $booking->invoice,
                         'customer_id' => $booking->user?->customer?->id,
+                        'customer_name' => $booking->user?->customer?->name ?? ($booking->user?->name ?? '-'),
+                        'no_telp' => $booking->user?->customer?->no_telp,
+                        'email' => $booking->user?->email,
+                        'medical_risk_level' => $booking->user?->customer?->medical_risk_level ?? 'normal',
+                        'medical_records_count' => (int) ($booking->user?->customer?->medical_records_count ?? 0),
                         'participants_count' => (int) ($booking->participants ?? 1),
                         'attendance_status' => $booking->attendance_status ?? 'pending',
                     ])->values(),

@@ -530,15 +530,15 @@ export default function CustomerHealthModal({
                                             </p>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
                                         {isSavingRisk && (
-                                            <IconLoader2 size={16} className="animate-spin text-primary-500" />
+                                            <IconLoader2 size={16} className="animate-spin text-primary-500 shrink-0" />
                                         )}
                                         <select
                                             value={riskLevel}
                                             onChange={(e) => handleRiskLevelChange(e.target.value)}
                                             disabled={isSavingRisk}
-                                            className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+                                            className="w-full sm:w-auto sm:min-w-[190px] h-10 pl-3 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
                                         >
                                             {RISK_LEVEL_OPTIONS.map((opt) => (
                                                 <option key={opt.value} value={opt.value}>
@@ -614,7 +614,7 @@ export default function CustomerHealthModal({
                                                                     trainer_id: e.target.value,
                                                                 }))
                                                             }
-                                                            className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-800 dark:text-slate-200 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                                                            className="w-full h-10 pl-3 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-800 dark:text-slate-200 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
                                                         >
                                                             <option value="">-- Pilih Trainer --</option>
                                                             {trainers.map((trainer) => (
@@ -669,7 +669,7 @@ export default function CustomerHealthModal({
                                                                 progress_status: e.target.value,
                                                             }))
                                                         }
-                                                        className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-800 dark:text-slate-200 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500"
+                                                        className="w-full h-10 pl-3 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-800 dark:text-slate-200 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
                                                     >
                                                         {PROGRESS_STATUS_OPTIONS.map((opt) => (
                                                             <option key={opt.value} value={opt.value}>

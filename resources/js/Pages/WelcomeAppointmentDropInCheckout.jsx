@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from "@inertiajs/react";
 import { useEffect, useState } from "react";
+import CopyAccountNumberButton from "@/Components/CopyAccountNumberButton";
 
 const imageUrl = (folder, file) => (file ? `/storage/${folder}/${file}` : null);
 
@@ -120,7 +121,20 @@ export default function WelcomeAppointmentDropInCheckout({
                         <div className="mt-6 rounded-2xl border border-slate-200 p-4 text-sm text-slate-700">
                             <p><span className="font-semibold">Nama Bank:</span> {paymentInstructions?.bank_name || "-"}</p>
                             <p><span className="font-semibold">Nama Pemilik Rekening:</span> {paymentInstructions?.bank_account_name || "-"}</p>
-                            <p><span className="font-semibold">Nomor Rekening:</span> {paymentInstructions?.bank_account_number || "-"}</p>
+                            <p className="flex flex-wrap items-center gap-2">
+                                <span className="font-semibold">Nomor Rekening:</span>
+                                <span className="inline-flex items-center gap-2">
+                                    {paymentInstructions?.bank_account_number && (
+                                        <CopyAccountNumberButton
+                                            accountNumber={paymentInstructions.bank_account_number}
+                                            variant="light"
+                                        />
+                                    )}
+                                    <span className="whitespace-nowrap">
+                                        {paymentInstructions?.bank_account_number || "-"}
+                                    </span>
+                                </span>
+                            </p>
                         </div>
                     )}
 

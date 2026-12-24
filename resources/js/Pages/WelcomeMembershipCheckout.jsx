@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from "@inertiajs/react";
 import { useEffect, useState } from "react";
+import CopyAccountNumberButton from "@/Components/CopyAccountNumberButton";
 import { 
     CloudArrowUpIcon, 
     CheckCircleIcon, 
@@ -182,15 +183,25 @@ export default function WelcomeMembershipCheckout({
                                         <span className="opacity-60">Nama Bank</span>
                                         <span className="font-bold">{paymentInstructions?.bank_name || "-"}</span>
                                     </div>
-                                    <div className="flex justify-between items-center">
+                                    <div className="flex justify-between items-center gap-2">
                                         <span className="opacity-60">Nomor Rekening</span>
-                                        <span className="font-mono font-bold tracking-wider text-base text-wellness-beige">{paymentInstructions?.bank_account_number || "-"}</span>
+                                        <div className="flex items-center justify-end gap-2 min-w-0">
+                                            {paymentInstructions?.bank_account_number && (
+                                                <CopyAccountNumberButton
+                                                    accountNumber={paymentInstructions.bank_account_number}
+                                                    variant="dark"
+                                                />
+                                            )}
+                                            <span className="font-mono font-bold tracking-wider text-base text-wellness-beige whitespace-nowrap">
+                                                {paymentInstructions?.bank_account_number || "-"}
+                                            </span>
+                                        </div>
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="opacity-60">Atas Nama</span>
                                         <span className="font-bold">{paymentInstructions?.bank_account_name || "-"}</span>
                                     </div>
-                                    <p className="pt-2 text-xs text-[#8C8475]">* masukan kode invoice {membership?.invoice} kedalam referensi untuk mempercepat verifikasi</p>
+                                    <p className="pt-2 text-xs text-[#8C8475]">* masukan kode invoice {membership?.invoice} ke dalam referensi untuk mempercepat verifikasi</p>
                                 </div>
                             )}
                         </div>
@@ -276,7 +287,7 @@ export default function WelcomeMembershipCheckout({
                                         disabled={processing || secondsLeft === 0 || !preview}
                                         className="flex w-full items-center justify-center rounded-2xl bg-[#4A4439] py-4 text-sm font-bold text-white transition-all hover:bg-[#3d382f] disabled:cursor-not-allowed disabled:bg-slate-300 shadow-md"
                                     >
-                                        {processing ? "Mengunggah..." : "Konfirmasi Pembayaran"}
+                                        {processing ? "Mengunggah..." : "Konfirmasi & Kirim Bukti"}
                                     </button>
                                     
                                     <div className="flex gap-3 pt-2">

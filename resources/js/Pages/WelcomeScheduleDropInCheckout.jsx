@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm, usePage } from "@inertiajs/react";
 import { useEffect, useMemo, useState } from "react";
+import CopyAccountNumberButton from "@/Components/CopyAccountNumberButton";
 import { 
     CloudArrowUpIcon, 
     CheckCircleIcon, 
@@ -79,7 +80,7 @@ export default function WelcomeScheduleDropInCheckout({
                     
                     {/* Header Section */}
                     <div className="bg-[#FAF7F0] p-8 text-center border-b border-[#F1E9DA]">
-                        <h1 className="text-2xl font-serif font-bold text-[#4A4439]">Konfirmasi Pembayaran</h1>
+                        <h1 className="text-2xl font-serif font-bold text-[#4A4439]">Selesaikan Pembayaran</h1>
                         <div className="mt-4 flex items-center justify-center gap-2 text-[#8C8475]">
                             <CreditCardIcon className="h-5 w-5" />
                             <span className="text-sm font-medium tracking-wide uppercase">{selectedGateway?.label}</span>
@@ -130,15 +131,25 @@ export default function WelcomeScheduleDropInCheckout({
                                         <span className="opacity-60">Bank</span>
                                         <span className="font-bold">{paymentInstructions?.bank_name || "-"}</span>
                                     </div>
-                                    <div className="flex justify-between border-b border-white/10 pb-2">
-                                        <span className="opacity-60">No. Rekening</span>
-                                        <span className="font-mono font-bold tracking-wider">{paymentInstructions?.bank_account_number || "-"}</span>
+                                    <div className="flex justify-between items-center gap-2 border-b border-white/10 pb-2">
+                                        <span className="opacity-60">Nomor Rekening</span>
+                                        <div className="flex items-center justify-end gap-2 min-w-0">
+                                            {paymentInstructions?.bank_account_number && (
+                                                <CopyAccountNumberButton
+                                                    accountNumber={paymentInstructions.bank_account_number}
+                                                    variant="dark"
+                                                />
+                                            )}
+                                            <span className="font-mono font-bold tracking-wider whitespace-nowrap">
+                                                {paymentInstructions?.bank_account_number || "-"}
+                                            </span>
+                                        </div>
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="opacity-60">Atas Nama</span>
                                         <span className="font-bold">{paymentInstructions?.bank_account_name || "-"}</span>
                                     </div>
-                                    <p className="pt-2 text-xs text-[#8C8475]">* masukan kode invoice {booking?.invoice} kedalam referensi untuk mempercepat verifikasi</p>
+                                    <p className="pt-2 text-xs text-[#8C8475]">* masukan kode invoice {booking?.invoice} ke dalam referensi untuk mempercepat verifikasi</p>
                                 </div>
                             )}
                         </div>

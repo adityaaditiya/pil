@@ -225,7 +225,7 @@ export default function MySchedule({ bookings = [], filters = {} }) {
                                                     booking.payment_type === "drop_in" &&
                                                     !booking.payment_proof_image &&
                                                     booking.payment_due_at && (
-                                                        <p className="mt-4 text-sm text-slate-500">
+                                                        <p className="mt-4 text-sm text-rose-600 mb-2">
                                                             Batas upload bukti pembayaran:{" "}
                                                             <span className="font-semibold">
                                                                 {formatDate(booking.payment_due_at)}

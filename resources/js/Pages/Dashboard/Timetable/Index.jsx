@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import Modal from "@/Components/Dashboard/Modal";
+import CustomerHealthModal from "@/Components/CustomerHealthModal";
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import toast from "react-hot-toast";
 import { IconCalendarEvent, IconClock, IconPencil, IconPlus, IconTrash, IconUser, IconUsers, IconInfoCircle, IconCalendar, IconCalendarOff } from "@tabler/icons-react";
@@ -18,6 +19,56 @@ export default function Index({ sessions = [], selectedStartDate, selectedEndDat
     const [endDate, setEndDate] = useState(selectedEndDate);
     const [selectedSession, setSelectedSession] = useState(null);
     const [participantSession, setParticipantSession] = useState(null);
+    const [selectedCustomer, setSelectedCustomer] = useState(null);
+    const [riskOverrides, setRiskOverrides] = useState({});
+    const [recordsCountOverrides, setRecordsCountOverrides] = useState({});
+
+    const getParticipantRiskLevel = (participant) =>
+        (participant?.customer_id && riskOverrides[participant.customer_id]) ||
+        participant?.medical_risk_level ||
+        "normal";
+
+    const getSessionRiskDots = (session) => {
+        const participants = session?.participants || [];
+        return participants
+            .map((p) => ({
+                id: p.id,
+                name: p.customer_name || p.name || "Peserta",
+                riskLevel: getParticipantRiskLevel(p),
+            }))
+            .filter((p) => p.riskLevel === "high" || p.riskLevel === "medium")
+            .sort((a, b) => (a.riskLevel === b.riskLevel ? 0 : a.riskLevel === "high" ? -1 : 1));
+    };
+
+    const handleOpenQuestionnaire = (participant) => {
+        if (!participant?.customer_id) return;
+        setSelectedCustomer({
+            id: participant.customer_id,
+            name: participant.customer_name || participant.name || "-",
+            no_telp: participant.no_telp || null,
+            email: participant.email || null,
+            medical_risk_level: getParticipantRiskLevel(participant),
+            medical_records_count:
+                recordsCountOverrides[participant.customer_id] ??
+                participant.medical_records_count ??
+                0,
+        });
+    };
+
+    const handleCloseQuestionnaire = () => {
+        setSelectedCustomer(null);
+    };
+
+    const handleRiskLevelUpdated = (customerId, newRiskLevel) => {
+        setRiskOverrides((prev) => ({ ...prev, [customerId]: newRiskLevel }));
+        setSelectedCustomer((prev) =>
+            prev && prev.id === customerId ? { ...prev, medical_risk_level: newRiskLevel } : prev
+        );
+    };
+
+    const handleRecordsChanged = (customerId, newCount) => {
+        setRecordsCountOverrides((prev) => ({ ...prev, [customerId]: newCount }));
+    };
 
     
     const hasSessions = useMemo(() => sessions.length > 0, [sessions]);
@@ -161,6 +212,7 @@ onError: () => toast.error("Status timetable gagal diubah."),
                 month: 'long',
                 year: 'numeric'
             });
+            const riskDots = getSessionRiskDots(session);
 
             return (
                 <div
@@ -348,11 +400,24 @@ onError: () => toast.error("Status timetable gagal diubah."),
                                 <button
                                     type="button"
                                     onClick={() => openParticipantsModal(session)}
-                                    className="inline-flex h-10 items-center justify-center gap-1 rounded-xl border border-primary-100 px-3 text-primary-600 transition hover:bg-primary-50"
+                                    className="relative inline-flex h-10 items-center justify-center gap-1 rounded-xl border border-primary-200/80 bg-primary-50 px-3 text-primary-700 transition hover:bg-primary-100 dark:border-primary-800 dark:bg-primary-900/40 dark:text-primary-300 dark:hover:bg-primary-900/60"
                                     title="Data Peserta"
                                 >
                                     <IconUsers size={16} />
                                     <span className="text-xs font-semibold">Peserta</span>
+                                    {riskDots.length > 0 && (
+                                        <span className="absolute -top-1 -right-1 flex items-center -space-x-1">
+                                            {riskDots.map((dot) => (
+                                                <span
+                                                    key={dot.id}
+                                                    title={`${dot.name} (${dot.riskLevel === "high" ? "Risiko Tinggi" : "Perlu Modifikasi"})`}
+                                                    className={`w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-slate-900 ${
+                                                        dot.riskLevel === "high" ? "bg-red-500" : "bg-amber-400"
+                                                    }`}
+                                                />
+                                            ))}
+                                        </span>
+                                    )}
                                 </button>
                                 <Link
                                     href={route("timetable.edit", session.id)}
@@ -437,7 +502,7 @@ onError: () => toast.error("Status timetable gagal diubah."),
 
             <Modal 
                 title="Data Peserta" 
-                show={Boolean(participantSession)} 
+                show={Boolean(participantSession) && !selectedCustomer} 
                 onClose={closeParticipantsModal} 
                 maxWidth="2xl" // Diperkecil dari 3xl agar lebih proporsional di tengah
                 >
@@ -505,13 +570,27 @@ onError: () => toast.error("Status timetable gagal diubah."),
                                                 
                                                 <div className="flex flex-col items-end gap-2">
                                                     {participant.customer_id ? (
-                                                        <Link
-                                                            href={route("customers.questionnaire.edit", participant.customer_id)}
-                                                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-tight text-slate-600 transition hover:bg-slate-50 hover:text-primary-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleOpenQuestionnaire(participant)}
+                                                            className="relative inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-tight text-slate-600 transition hover:bg-slate-50 hover:text-primary-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                                            title="Kuesioner & Rekam Medis"
                                                         >
                                                             Kuesioner
                                                             <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M9 5l7 7-7 7" strokeWidth={3} /></svg>
-                                                        </Link>
+                                                            {getParticipantRiskLevel(participant) === "high" && (
+                                                                <span
+                                                                    title="Risiko Tinggi"
+                                                                    className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-slate-900"
+                                                                />
+                                                            )}
+                                                            {getParticipantRiskLevel(participant) === "medium" && (
+                                                                <span
+                                                                    title="Perlu Modifikasi"
+                                                                    className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white dark:ring-slate-900"
+                                                                />
+                                                            )}
+                                                        </button>
                                                     ) : (
                                                         <span className="text-[10px] font-medium text-slate-400 italic">Data tidak tersedia</span>
                                                     )}
@@ -556,6 +635,15 @@ onError: () => toast.error("Status timetable gagal diubah."),
                     </div>
                 )}
             </Modal>
+
+            <CustomerHealthModal
+                customer={selectedCustomer}
+                mode="dashboard"
+                initialTab="questionnaire"
+                onClose={handleCloseQuestionnaire}
+                onRiskLevelUpdated={handleRiskLevelUpdated}
+                onRecordsChanged={handleRecordsChanged}
+            />
         </>
     );
 }

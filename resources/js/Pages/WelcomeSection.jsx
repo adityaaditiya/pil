@@ -1788,7 +1788,7 @@ useEffect(() => {
                 {pageKey === "appointment" && showAppointmentConfirmModal && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4">
                         <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
-                            <h2 className="text-xl font-bold text-primary-700">Konfirmasi Pembayaran</h2>
+                            <h2 className="text-xl font-bold text-primary-700">Selesaikan Pembayaran</h2>
                             <p className="mt-3 text-sm text-slate-700">
                                 Metode pembayaran dipilih:{" "}
                                 <span className="font-semibold">{appointmentSummaryPaymentLabel}</span>.
