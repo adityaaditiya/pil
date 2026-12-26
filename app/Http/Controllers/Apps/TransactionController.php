@@ -553,12 +553,11 @@ class TransactionController extends Controller
      */
     public function history(Request $request)
     {
-        $defaultDate = Carbon::today()->toDateString();
         $filters = [
-            'search'     => $request->input('search'),
-            'start_date' => $request->input('start_date') ?: $defaultDate,
-            'end_date'   => $request->input('end_date') ?: $defaultDate,
-            'status'     => $request->input('status'),
+            'search'     => trim((string) $request->input('search', '')),
+            'start_date' => trim((string) $request->input('start_date', '')),
+            'end_date'   => trim((string) $request->input('end_date', '')),
+            'status'     => trim((string) $request->input('status', '')),
         ];
 
         $query = Transaction::query()
@@ -604,12 +603,11 @@ class TransactionController extends Controller
      */
     public function myTransactions(Request $request)
     {
-        $defaultDate = Carbon::today()->toDateString();
         $filters = [
-            'search'     => $request->input('search'),
-            'start_date' => $request->input('start_date') ?: $defaultDate,
-            'end_date'   => $request->input('end_date') ?: $defaultDate,
-            'status'     => $request->input('status'),
+            'search'     => trim((string) $request->input('search', '')),
+            'start_date' => trim((string) $request->input('start_date', '')),
+            'end_date'   => trim((string) $request->input('end_date', '')),
+            'status'     => trim((string) $request->input('status', '')),
         ];
 
         $query = Transaction::query()

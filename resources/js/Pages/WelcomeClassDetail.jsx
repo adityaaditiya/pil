@@ -97,7 +97,7 @@ export default function WelcomeClassDetail({  navItems = defaultNavItems, classI
 
                         <aside className="space-y-6">
                             <div className="rounded-3xl border border-primary-100 bg-white p-6 shadow-sm">
-                                <h2 className="text-xl font-semibold">Detail Class</h2>
+                                <h2 className="text-xl font-semibold">Detail Classes</h2>
                                 {/* <p className="mt-1 text-sm text-wellness-muted">Seluruh data utama kelas ditampilkan berikut ini.</p> */}
                                 <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200">
                                     <table className="w-full text-sm">
@@ -114,26 +114,39 @@ export default function WelcomeClassDetail({  navItems = defaultNavItems, classI
                             </div>
 
                             <div className="rounded-3xl border border-primary-100 bg-white p-6 shadow-sm">
-                                <h2 className="text-xl font-semibold">Trainer</h2>
-                                <div className="mt-4 space-y-3">
-                                    {(classItem.trainers || []).length === 0 && (
-                                        <p className="text-sm text-wellness-muted">Belum ada trainer terdaftar untuk kelas ini.</p>
-                                    )}
-                                    {(classItem.trainers || []).map((trainer) => (
-                                        <div key={trainer.id} className="rounded-2xl border border-slate-200 p-4">
-                                            <div className="inline-flex items-center gap-2 font-semibold"><IconUser size={16} /> {trainer.name} ●
-                                                <p className="whitespace-pre-line text-sm text-wellness-muted">
-                                                {trainer.expertise || "Spesialisasi trainer belum diisi."}
-                                                </p>
-                                            </div>
-                                            
-                                            {/* <p className="mt-2 text-sm text-wellness-muted">{trainer.gender || "-"}</p>
-                                            <p className="mt-1 inline-flex items-start gap-2 text-sm text-wellness-muted"><IconMapPin size={14} className="mt-0.5" /> {trainer.address || "-"}</p> */}
-                                            {/* <p className="mt-2 text-sm text-wellness-muted whitespace-pre-line">{trainer.biodata || "Biodata trainer belum diisi."}</p> */}
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
+    <h2 className="text-xl font-semibold text-slate-900">Trainer</h2>
+    <div className="mt-4 space-y-3">
+        {(classItem.trainers || []).length === 0 && (
+            <p className="text-sm text-wellness-muted">
+                Belum ada trainer terdaftar untuk kelas ini.
+            </p>
+        )}
+        {(classItem.trainers || []).map((trainer) => (
+            <div
+                key={trainer.id}
+                className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50/40 px-4 py-3.5 transition-colors hover:border-primary-200 hover:bg-white sm:flex-row sm:items-center sm:gap-4"
+            >
+                {/* Kolom kiri: Icon + Nama (lebar seragam di desktop) */}
+                <div className="flex shrink-0 items-center gap-2.5 sm:w-40">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-700">
+                        <IconUser size={16} />
+                    </span>
+                    <span className="truncate font-semibold text-slate-900">
+                        {trainer.name}
+                    </span>
+                </div>
+
+                {/* Pembatas vertikal di desktop / horizontal di mobile */}
+                <div className="h-px w-full bg-slate-200 sm:h-8 sm:w-px" />
+
+                {/* Kolom kanan: Keterangan / spesialisasi */}
+                <p className="min-w-0 flex-1 whitespace-pre-line text-sm leading-relaxed text-wellness-muted">
+                    {trainer.expertise || "Spesialisasi trainer belum diisi."}
+                </p>
+            </div>
+        ))}
+    </div>
+</div>
                         </aside>
                     </div>
                 </section>

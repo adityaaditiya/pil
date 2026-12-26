@@ -38,7 +38,7 @@ export default function Print({ booking }) {
         <>
             <Head title={`Print ${booking.invoice}`} />
 
-            <div className="min-h-screen bg-slate-50 px-4 py-8 print:bg-white print:p-0 print:min-h-0 dark:bg-slate-950">
+            <div className="print-invoice-wrapper min-h-screen bg-slate-50 px-4 py-8 print:bg-white dark:print:bg-white print:p-0 print:min-h-0 dark:bg-slate-950">
                 <div className="mx-auto max-w-4xl space-y-6 print:space-y-0">
                     
                     {/* --- KONTROL NAVIGASI (Hidden on Print) --- */}
@@ -64,7 +64,7 @@ export default function Print({ booking }) {
                     </div>
 
                     {/* --- KERTAS NOTA --- */}
-                    <div className={`mx-auto bg-white dark:bg-slate-900 ${
+                    <div className={`mx-auto bg-white text-slate-900 overflow-hidden [color-scheme:light] print:rounded-none print:shadow-none ${
                         printMode === "thermal58" ? "w-[58mm]" : 
                         printMode === "thermal80" ? "w-[80mm]" : 
                         "w-full rounded-3xl border border-slate-100 shadow-2xl"
@@ -80,7 +80,7 @@ export default function Print({ booking }) {
                                             <img src={studioLogoImage} alt="Logo" className="h-12 w-auto object-contain" />
                                         </div>
                                     )}
-                                    <h2 className="text-sm font-bold uppercase tracking-widest text-slate-900 dark:text-white">{studioName}</h2>
+                                    <h2 className="text-sm font-bold uppercase tracking-widest text-slate-900">{studioName}</h2>
                                     <p className="text-[10px] text-slate-500 leading-tight mt-1">{studioAddress}</p>
                                     <p className="text-[10px] text-slate-500">Telp. {studioPhone}</p>
                                 </div>
@@ -162,7 +162,13 @@ export default function Print({ booking }) {
             <style dangerouslySetInnerHTML={{ __html: `
                 @media print {
                     @page { margin: 0; }
-                    body { margin: 0; padding: 0; background: white; }
+                    html, body, body.dark, .print-invoice-wrapper {
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        background: #ffffff !important;
+                        background-color: #ffffff !important;
+                        color-scheme: light !important;
+                    }
                     .print\\:hidden { display: none !important; }
                     ${printMode === "thermal58" ? `
                         body { width: 58mm; }

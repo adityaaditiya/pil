@@ -33,7 +33,7 @@ export default function Print({ membership }) {
         <>
             <Head title={`Print Membership ${membership.invoice}`} />
             
-            <div className="min-h-screen bg-slate-50 px-4 py-8 print:bg-white print:p-0 print:min-h-0 dark:bg-slate-950">
+            <div className="print-invoice-wrapper min-h-screen bg-slate-50 px-4 py-8 print:bg-white dark:print:bg-white print:p-0 print:min-h-0 dark:bg-slate-950">
                 <div className="mx-auto max-w-4xl space-y-6 print:space-y-0">
                     
                     {/* --- NAVIGATION & CONTROLS --- */}
@@ -55,7 +55,7 @@ export default function Print({ membership }) {
                     </div>
 
                     {/* --- MAIN DOCUMENT --- */}
-                    <div className={`mx-auto bg-white dark:bg-slate-900 ${
+                    <div className={`mx-auto bg-white text-slate-900 overflow-hidden [color-scheme:light] print:rounded-none print:shadow-none ${
                         isThermal ? (printMode === "thermal58" ? "w-[58mm]" : "w-[80mm]") : "max-w-4xl rounded-3xl border border-slate-100 shadow-2xl shadow-slate-200/40"
                     }`}>
                         
@@ -69,7 +69,7 @@ export default function Print({ membership }) {
                                             <img src={studioLogoImage} alt="Logo" className="h-12 w-auto object-contain" />
                                         </div>
                                     )}
-                                    <h2 className="text-sm font-bold uppercase tracking-widest text-slate-900 dark:text-white">{studioName}</h2>
+                                    <h2 className="text-sm font-bold uppercase tracking-widest text-slate-900">{studioName}</h2>
                                     <p className="text-[10px] text-slate-500 leading-tight mt-1">{studioAddress}</p>
                                     <p className="text-[10px] text-slate-500 font-medium">Telp. {studioPhone}</p>
                                 </div>
@@ -166,7 +166,13 @@ export default function Print({ membership }) {
             <style dangerouslySetInnerHTML={{ __html: `
                 @media print {
                     @page { margin: 0; }
-                    body { margin: 0; padding: 0; background: white; }
+                    html, body, body.dark, .print-invoice-wrapper {
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        background: #ffffff !important;
+                        background-color: #ffffff !important;
+                        color-scheme: light !important;
+                    }
                     .print\\:hidden { display: none !important; }
                     ${isThermal ? `
                         .mx-auto { width: 100% !important; max-width: none !important; margin: 0 !important; border: none !important; box-shadow: none !important; }

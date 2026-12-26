@@ -64,12 +64,10 @@ export default function Print({ transaction }) {
         (paymentMethodKey === "cash" ? "Lunas" : "Menunggu");
 
     const statusColors = {
-        paid: "bg-success-100 text-success-700 dark:bg-success-900/50 dark:text-success-400",
-        pending:
-            "bg-warning-100 text-warning-700 dark:bg-warning-900/50 dark:text-warning-400",
-        failed: "bg-danger-100 text-danger-700 dark:bg-danger-900/50 dark:text-danger-400",
-        expired:
-            "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400",
+        paid: "bg-success-100 text-success-700",
+        pending: "bg-warning-100 text-warning-700",
+        failed: "bg-danger-100 text-danger-700",
+        expired: "bg-slate-100 text-slate-700",
     };
     const paymentStatusColor =
         statusColors[paymentStatusKey] ?? statusColors.paid;
@@ -85,7 +83,7 @@ export default function Print({ transaction }) {
         <>
             <Head title="Invoice Penjualan" />
 
-            <div className="min-h-screen bg-slate-100 dark:bg-slate-950 py-8 px-4 print:bg-white print:p-0 print:min-h-0">
+            <div className="print-invoice-wrapper min-h-screen bg-slate-100 dark:bg-slate-950 py-8 px-4 print:bg-white dark:print:bg-white print:p-0 print:min-h-0">
                 <div className="max-w-4xl mx-auto space-y-6 print:space-y-0">
                     {/* Action Bar */}
                     <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
@@ -192,21 +190,21 @@ export default function Print({ transaction }) {
 
                     {/* Invoice View */}
                     {printMode === "invoice" && (
-                        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xl print:shadow-none print:border-slate-300">
+                        <div className="bg-white text-slate-900 rounded-2xl border border-slate-200 overflow-hidden shadow-xl [color-scheme:light] print:rounded-none print:shadow-none print:border-slate-300">
                             {/* Header */}
                             <div className="bg-gradient-to-r from-primary-500 to-primary-700 px-6 py-6 text-white print:bg-slate-100 print:text-slate-900">
                                 <div className="flex flex-wrap items-start justify-between gap-4">
                                     <div>
-                                        <div className="flex items-center gap-2 mb-2">
+                                        <div className="flex items-center gap-2 mb-2 text-white print:text-white">
                                             <IconReceipt size={24} />
                                             <span className="text-sm font-medium opacity-90 print:opacity-100">
                                                 INVOICE {studioName}
                                             </span>
                                         </div>
-                                        <p className="text-2xl font-bold">
+                                        <p className="text-2xl font-bold text-white print:text-white">
                                             {transaction.invoice}
                                         </p>
-                                        <p className="text-sm opacity-80 print:opacity-100 mt-1">
+                                        <p className="text-sm opacity-80 print:opacity-100 mt-1 text-white print:text-white">
                                             {formatDateTime(
                                                 transaction.created_at
                                             )}
@@ -219,7 +217,7 @@ export default function Print({ transaction }) {
                                         >
                                             {paymentStatusLabel}
                                         </span>
-                                        <p className="text-sm opacity-80 print:opacity-100 mt-2">
+                                        <p className="text-sm opacity-80 print:opacity-100 mt-2 text-white print:text-white">
                                             {paymentMethodLabel}
                                         </p>
                                     </div>
@@ -227,30 +225,30 @@ export default function Print({ transaction }) {
                             </div>
 
                             {/* Info Grid */}
-                            <div className="grid md:grid-cols-2 gap-6 px-6 py-6 border-b border-slate-100 dark:border-slate-800">
+                            <div className="grid md:grid-cols-2 gap-6 px-6 py-6 border-b border-slate-100">
                                 <div>
-                                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
+                                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
                                         Pelanggan
                                     </p>
-                                    <p className="text-base font-semibold text-slate-900 dark:text-white">
+                                    <p className="text-base font-semibold text-slate-900">
                                         {transaction.customer?.name ?? "Umum"}
                                     </p>
                                     {transaction.customer?.address && (
-                                        <p className="text-sm text-slate-600 dark:text-slate-400">
+                                        <p className="text-sm text-slate-600">
                                             {transaction.customer.address}
                                         </p>
                                     )}
                                     {transaction.customer?.phone && (
-                                        <p className="text-sm text-slate-600 dark:text-slate-400">
+                                        <p className="text-sm text-slate-600">
                                             {transaction.customer.phone}
                                         </p>
                                     )}
                                 </div>
                                 <div>
-                                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
+                                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
                                         Kasir
                                     </p>
-                                    <p className="text-base font-semibold text-slate-900 dark:text-white">
+                                    <p className="text-base font-semibold text-slate-900">
                                         {transaction.cashier?.name ?? "-"}
                                     </p>
                                 </div>
@@ -260,22 +258,22 @@ export default function Print({ transaction }) {
                             <div className="px-6 py-6">
                                 <table className="w-full text-sm">
                                     <thead>
-                                        <tr className="border-b border-slate-100 dark:border-slate-800">
-                                            <th className="pb-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                        <tr className="border-b border-slate-100">
+                                            <th className="pb-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">
                                                 Produk
                                             </th>
-                                            <th className="pb-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                            <th className="pb-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-400">
                                                 Harga
                                             </th>
-                                            <th className="pb-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                            <th className="pb-3 text-center text-xs font-semibold uppercase tracking-wider text-slate-400">
                                                 Qty
                                             </th>
-                                            <th className="pb-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                                            <th className="pb-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-400">
                                                 Subtotal
                                             </th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                    <tbody className="divide-y divide-slate-100">
                                         {items.map((item, index) => {
                                             const quantity =
                                                 Number(item.qty) || 1;
@@ -287,7 +285,7 @@ export default function Print({ transaction }) {
                                             return (
                                                 <tr key={item.id ?? index}>
                                                     <td className="py-3">
-                                                        <p className="font-medium text-slate-900 dark:text-white">
+                                                        <p className="font-medium text-slate-900">
                                                             {
                                                                 item.product
                                                                     ?.title
@@ -295,7 +293,7 @@ export default function Print({ transaction }) {
                                                         </p>
                                                         {item.product
                                                             ?.barcode && (
-                                                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                                                            <p className="text-xs text-slate-500">
                                                                 {
                                                                     item.product
                                                                         .barcode
@@ -303,13 +301,13 @@ export default function Print({ transaction }) {
                                                             </p>
                                                         )}
                                                     </td>
-                                                    <td className="py-3 text-right text-slate-600 dark:text-slate-400">
+                                                    <td className="py-3 text-right text-slate-600">
                                                         {formatPrice(unitPrice)}
                                                     </td>
-                                                    <td className="py-3 text-center text-slate-600 dark:text-slate-400">
+                                                    <td className="py-3 text-center text-slate-600">
                                                         {quantity}
                                                     </td>
-                                                    <td className="py-3 text-right font-semibold text-slate-900 dark:text-white">
+                                                    <td className="py-3 text-right font-semibold text-slate-900">
                                                         {formatPrice(subtotal)}
                                                     </td>
                                                 </tr>
@@ -320,9 +318,9 @@ export default function Print({ transaction }) {
                             </div>
 
                             {/* Summary */}
-                            <div className="bg-slate-50 dark:bg-slate-800/50 px-6 py-6">
+                            <div className="bg-slate-50 px-6 py-6">
                                 <div className="max-w-xs ml-auto space-y-2 text-sm">
-                                    <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                                    <div className="flex justify-between text-slate-600">
                                         <span>Subtotal</span>
                                         <span>
                                             {formatPrice(
@@ -331,14 +329,14 @@ export default function Print({ transaction }) {
                                             )}
                                         </span>
                                     </div>
-                                    <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                                    <div className="flex justify-between text-slate-600">
                                         <span>Diskon</span>
                                         <span>
                                             -{" "}
                                             {formatPrice(transaction.discount)}
                                         </span>
                                     </div>
-                                    <div className="flex justify-between text-lg font-bold text-slate-900 dark:text-white pt-2 border-t border-slate-200 dark:border-slate-700">
+                                    <div className="flex justify-between text-lg font-bold text-slate-900 pt-2 border-t border-slate-200">
                                         <span>Total</span>
                                         <span>
                                             {formatPrice(
@@ -348,7 +346,7 @@ export default function Print({ transaction }) {
                                     </div>
                                     {paymentMethodKey === "cash" && (
                                         <>
-                                            <div className="flex justify-between text-slate-600 dark:text-slate-400 pt-2">
+                                            <div className="flex justify-between text-slate-600 pt-2">
                                                 <span>Tunai</span>
                                                 <span>
                                                     {formatPrice(
@@ -356,7 +354,7 @@ export default function Print({ transaction }) {
                                                     )}
                                                 </span>
                                             </div>
-                                            <div className="flex justify-between text-success-600 dark:text-success-400 font-medium">
+                                            <div className="flex justify-between text-success-600 font-medium">
                                                 <span>Kembali</span>
                                                 <span>
                                                     {formatPrice(
@@ -370,8 +368,8 @@ export default function Print({ transaction }) {
                             </div>
 
                             {/* Footer */}
-                            <div className="px-6 py-4 text-center border-t border-slate-100 dark:border-slate-800">
-                                <p className="text-xs text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+                            <div className="px-6 py-4 text-center border-t border-slate-100">
+                                <p className="text-xs text-slate-400 uppercase tracking-widest">
                                     Terima kasih telah berbelanja
                                 </p>
                             </div>
@@ -379,6 +377,16 @@ export default function Print({ transaction }) {
                     )}
                 </div>
             </div>
+
+            <style dangerouslySetInnerHTML={{ __html: `
+                @media print {
+                    html, body, body.dark, .print-invoice-wrapper {
+                        background: #ffffff !important;
+                        background-color: #ffffff !important;
+                        color-scheme: light !important;
+                    }
+                }
+            `}} />
         </>
     );
 }

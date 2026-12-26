@@ -11,6 +11,7 @@ use App\Models\CustomerAnswer;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -53,55 +54,119 @@ class TrainerFlowController extends Controller
             [$filterStartUtc, $filterEndUtc] = [$filterEndUtc->copy()->startOfDay(), $filterStartUtc->copy()->endOfDay()];
         }
 
-        $timetableSessions = PilatesTimetable::query()
-            ->with([
-                'pilatesClass:id,name,available_for_timetable',
-                'bookings' => fn ($query) => $query
-                    ->select('id', 'timetable_id', 'user_id', 'status', 'attendance_status')
-                    ->where('status', 'confirmed'),
-                'bookings.user:id,name',
-                'bookings.user.customer' => fn ($query) => $query
-                    ->select('id', 'user_id', 'medical_risk_level')
-                    ->withCount('medicalRecords'),
-                'bookings.user.customer.questionnaireAnswers' => fn ($query) => $query
-                    ->select('id', 'customer_id', 'question_id', 'answer_value')
-                    ->with('question:id,question_text,order'),
-            ])
+        $perPage = (int) $request->integer('per_page', 10);
+        if (! in_array($perPage, [10, 20, 30], true)) {
+            $perPage = 10;
+        }
+        $currentPage = max(1, (int) $request->integer('page', 1));
+
+        // 1. Ambil metadata ringan tanpa eager-load relasi berat agar query 1 tahun tetap sangat cepat
+        $timetableRows = PilatesTimetable::query()
+            ->select('id', 'start_at', 'duration_minutes')
             ->where('trainer_id', $trainerId)
             ->whereBetween('start_at', [$filterStartUtc, $filterEndUtc])
             ->whereHas('bookings', fn ($query) => $query->where('status', 'confirmed'))
             ->when($classType === 'timetable', fn ($query) => $query->whereHas('pilatesClass', fn ($classQuery) => $classQuery->where('available_for_timetable', true)))
             ->when($classType === 'appointment', fn ($query) => $query->whereRaw('1 = 0'))
-            ->orderBy('start_at')
             ->get()
-            ->map(fn (PilatesTimetable $session) => $this->mapTimetableSession($session));
+            ->map(fn (PilatesTimetable $session) => [
+                'id' => $session->id,
+                'session_type' => 'timetable',
+                'start_at' => $session->start_at,
+                'end_at' => null,
+                'duration_minutes' => (int) ($session->duration_minutes ?? 0),
+                'session_status' => $this->resolveSessionStatus($session->start_at, $session->duration_minutes),
+            ]);
 
-        $appointmentSessions = PilatesAppointment::query()
-            ->with([
-                'pilatesClass:id,name,available_for_appointment',
-                'bookings' => fn ($query) => $query
-                    ->select('id', 'appointment_id', 'customer_id', 'session_name', 'status', 'attendance_status')
-                    ->where('status', 'confirmed'),
-                'bookings.customer' => fn ($query) => $query
-                    ->select('id', 'name', 'medical_risk_level')
-                    ->withCount('medicalRecords'),
-                'bookings.customer.questionnaireAnswers' => fn ($query) => $query
-                    ->select('id', 'customer_id', 'question_id', 'answer_value')
-                    ->with('question:id,question_text,order'),
-            ])
+        $appointmentRows = PilatesAppointment::query()
+            ->select('id', 'start_at', 'end_at', 'duration_minutes')
             ->where('trainer_id', $trainerId)
             ->whereBetween('start_at', [$filterStartUtc, $filterEndUtc])
             ->whereHas('bookings', fn ($query) => $query->where('status', 'confirmed'))
             ->when($classType === 'appointment', fn ($query) => $query->whereHas('pilatesClass', fn ($classQuery) => $classQuery->where('available_for_appointment', true)))
             ->when($classType === 'timetable', fn ($query) => $query->whereRaw('1 = 0'))
-            ->orderBy('start_at')
             ->get()
-            ->map(fn (PilatesAppointment $session) => $this->mapAppointmentSession($session));
+            ->map(fn (PilatesAppointment $session) => [
+                'id' => $session->id,
+                'session_type' => 'appointment',
+                'start_at' => $session->start_at,
+                'end_at' => $session->end_at,
+                'duration_minutes' => (int) ($session->duration_minutes ?? 0),
+                'session_status' => $this->resolveSessionStatus($session->start_at, $session->duration_minutes, $session->end_at),
+            ]);
 
-        $sessions = $timetableSessions
-            ->concat($appointmentSessions)
-            ->sortBy('start_at')
+        $allRows = $timetableRows
+            ->concat($appointmentRows)
+            ->sortBy(fn (array $row) => $row['start_at']?->timestamp ?? 0)
             ->values();
+
+        $totalSessions = $allRows->count();
+        $remainingTodaySessions = $allRows->filter(fn (array $session) => $session['session_status'] !== 'completed')->count();
+
+        // 2. Paginate sebelum eager-load bookings & kuesioner
+        $pageRows = $allRows->forPage($currentPage, $perPage)->values();
+
+        $timetableIds = $pageRows->where('session_type', 'timetable')->pluck('id')->all();
+        $appointmentIds = $pageRows->where('session_type', 'appointment')->pluck('id')->all();
+
+        $timetableSessions = empty($timetableIds)
+            ? collect()
+            : PilatesTimetable::query()
+                ->with([
+                    'pilatesClass:id,name,available_for_timetable',
+                    'bookings' => fn ($query) => $query
+                        ->select('id', 'timetable_id', 'user_id', 'status', 'attendance_status')
+                        ->where('status', 'confirmed'),
+                    'bookings.user:id,name',
+                    'bookings.user.customer' => fn ($query) => $query
+                        ->select('id', 'user_id', 'medical_risk_level')
+                        ->withCount('medicalRecords'),
+                    'bookings.user.customer.questionnaireAnswers' => fn ($query) => $query
+                        ->select('id', 'customer_id', 'question_id', 'answer_value')
+                        ->with('question:id,question_text,order'),
+                ])
+                ->whereIn('id', $timetableIds)
+                ->get()
+                ->keyBy('id')
+                ->map(fn (PilatesTimetable $session) => $this->mapTimetableSession($session));
+
+        $appointmentSessions = empty($appointmentIds)
+            ? collect()
+            : PilatesAppointment::query()
+                ->with([
+                    'pilatesClass:id,name,available_for_appointment',
+                    'bookings' => fn ($query) => $query
+                        ->select('id', 'appointment_id', 'customer_id', 'session_name', 'status', 'attendance_status')
+                        ->where('status', 'confirmed'),
+                    'bookings.customer' => fn ($query) => $query
+                        ->select('id', 'name', 'medical_risk_level')
+                        ->withCount('medicalRecords'),
+                    'bookings.customer.questionnaireAnswers' => fn ($query) => $query
+                        ->select('id', 'customer_id', 'question_id', 'answer_value')
+                        ->with('question:id,question_text,order'),
+                ])
+                ->whereIn('id', $appointmentIds)
+                ->get()
+                ->keyBy('id')
+                ->map(fn (PilatesAppointment $session) => $this->mapAppointmentSession($session));
+
+        $pageItems = $pageRows
+            ->map(fn (array $row) => $row['session_type'] === 'timetable'
+                ? $timetableSessions->get($row['id'])
+                : $appointmentSessions->get($row['id']))
+            ->filter()
+            ->values();
+
+        $sessions = new LengthAwarePaginator(
+            $pageItems,
+            $totalSessions,
+            $perPage,
+            $currentPage,
+            [
+                'path' => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
 
         $weekHours = $this->calculateDurationHours(
             PilatesTimetable::query()->where('trainer_id', $trainerId)
@@ -124,8 +189,6 @@ class TrainerFlowController extends Controller
                 ->whereHas('bookings', fn ($query) => $query->where('status', 'confirmed'))
                 ->sum('duration_minutes')
         );
-
-        $remainingTodaySessions = $sessions->filter(fn (array $session) => $session['session_status'] !== 'completed')->count();
 
         $classTypeOptions = PilatesClass::query()
             ->selectRaw('MAX(CASE WHEN available_for_timetable = 1 THEN 1 ELSE 0 END) as has_timetable')

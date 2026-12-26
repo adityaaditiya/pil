@@ -57,6 +57,8 @@ class CustomerMedicalRecordController extends Controller
             'is_trainer' => $isTrainerOnly,
             'current_trainer_id' => $currentTrainer?->id,
             'current_trainer_name' => $currentTrainer?->name ?? $user?->name,
+            'can_create' => $this->canCreateMedicalRecord($user),
+            'can_edit' => $this->canEditMedicalRecord($user),
             'can_delete' => $this->canDeleteMedicalRecord($user),
         ]);
     }
@@ -64,7 +66,7 @@ class CustomerMedicalRecordController extends Controller
     public function store(Request $request, Customer $customer): JsonResponse
     {
         $user = $request->user();
-        abort_unless($this->canAccessMedicalRecords($user), 403);
+        abort_unless($this->canCreateMedicalRecord($user), 403);
 
         $isTrainerOnly = $this->isTrainerOnly($user);
 
@@ -113,7 +115,7 @@ class CustomerMedicalRecordController extends Controller
     public function updateRiskLevel(Request $request, Customer $customer): JsonResponse
     {
         $user = $request->user();
-        abort_unless($this->canAccessMedicalRecords($user), 403);
+        abort_unless($this->canEditMedicalRecord($user), 403);
 
         $validated = $request->validate([
             'medical_risk_level' => ['required', Rule::in(array_keys(CustomerMedicalRecord::RISK_LEVEL_LABELS))],
@@ -150,9 +152,29 @@ class CustomerMedicalRecordController extends Controller
         }
 
         return $user->isSuperAdmin()
-            || $user->can('customers-access')
-            || $user->can('customers-edit')
-            || $user->can('report-medical-records-access')
+            || $user->can('medical-records-access')
+            || $user->hasRole('trainer');
+    }
+
+    private function canCreateMedicalRecord($user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return $user->isSuperAdmin()
+            || $user->can('medical-records-create')
+            || $user->hasRole('trainer');
+    }
+
+    private function canEditMedicalRecord($user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return $user->isSuperAdmin()
+            || $user->can('medical-records-edit')
             || $user->hasRole('trainer');
     }
 
@@ -163,9 +185,7 @@ class CustomerMedicalRecordController extends Controller
         }
 
         return $user->isSuperAdmin()
-            || $user->can('customers-delete')
-            || $user->can('customers-edit')
-            || $user->can('report-medical-records-access');
+            || $user->can('medical-records-delete');
     }
 
     private function isTrainerOnly($user): bool
@@ -176,8 +196,8 @@ class CustomerMedicalRecordController extends Controller
 
         return $user->hasRole('trainer')
             && ! $user->isSuperAdmin()
-            && ! $user->can('customers-edit')
-            && ! $user->can('report-medical-records-access');
+            && ! $user->can('medical-records-edit')
+            && ! $user->can('medical-records-create');
     }
 
     private function formatRecord(CustomerMedicalRecord $record): array

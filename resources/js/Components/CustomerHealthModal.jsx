@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "@inertiajs/react";
+import { Link, usePage } from "@inertiajs/react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import Swal from "sweetalert2";
@@ -64,7 +64,17 @@ export default function CustomerHealthModal({
     onRiskLevelUpdated,
     onRecordsChanged,
 }) {
-    const [activeTab, setActiveTab] = useState(initialTab);
+    const { auth } = usePage().props;
+    const userPermissions = auth?.permissions || {};
+    const isSuperAdmin = Boolean(auth?.super);
+    const canAccessMedicalTab =
+        mode === "trainer" ||
+        isSuperAdmin ||
+        Boolean(userPermissions["medical-records-access"]);
+
+    const [activeTab, setActiveTab] = useState(
+        canAccessMedicalTab ? initialTab : "questionnaire"
+    );
 
     // Tab 1: Questionnaire (dashboard mode)
     const [questionnaireData, setQuestionnaireData] = useState(null);
@@ -77,6 +87,8 @@ export default function CustomerHealthModal({
     const [isTrainerOnly, setIsTrainerOnly] = useState(false);
     const [currentTrainerId, setCurrentTrainerId] = useState("");
     const [currentTrainerName, setCurrentTrainerName] = useState("");
+    const [canCreate, setCanCreate] = useState(false);
+    const [canEdit, setCanEdit] = useState(false);
     const [canDelete, setCanDelete] = useState(false);
     const [riskLevel, setRiskLevel] = useState(customer?.medical_risk_level || "normal");
     const [isSavingRisk, setIsSavingRisk] = useState(false);
@@ -96,10 +108,13 @@ export default function CustomerHealthModal({
     useEffect(() => {
         if (!customer) return;
 
-        setActiveTab(initialTab);
+        setActiveTab(canAccessMedicalTab ? initialTab : "questionnaire");
         setRiskLevel(customer.medical_risk_level || "normal");
         setQuestionnaireData(null);
         setMedicalRecords([]);
+        setCanCreate(false);
+        setCanEdit(false);
+        setCanDelete(false);
         setFormErrors({});
         setShowAddForm(true);
         setFormData({
@@ -113,7 +128,7 @@ export default function CustomerHealthModal({
         let cancelled = false;
 
         // Fetch medical records
-        if (customer.id) {
+        if (customer.id && canAccessMedicalTab) {
             setIsLoadingMedical(true);
             axios
                 .get(route("customers.medical-records.index", customer.id))
@@ -125,6 +140,8 @@ export default function CustomerHealthModal({
                     setIsTrainerOnly(Boolean(data.is_trainer));
                     setCurrentTrainerId(data.current_trainer_id ? String(data.current_trainer_id) : "");
                     setCurrentTrainerName(data.current_trainer_name || "");
+                    setCanCreate(Boolean(data.can_create));
+                    setCanEdit(Boolean(data.can_edit));
                     setCanDelete(Boolean(data.can_delete));
                     if (data.customer?.medical_risk_level) {
                         setRiskLevel(data.customer.medical_risk_level);
@@ -169,7 +186,7 @@ export default function CustomerHealthModal({
         return () => {
             cancelled = true;
         };
-    }, [customer?.id, initialTab, mode]);
+    }, [customer?.id, initialTab, mode, canAccessMedicalTab]);
 
     // Close on ESC
     useEffect(() => {
@@ -342,27 +359,29 @@ export default function CustomerHealthModal({
                         <IconClipboardText size={16} />
                         <span>Kuesioner Awal</span>
                     </button>
-                    <button
-                        type="button"
-                        onClick={() => setActiveTab("medical")}
-                        className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors ${
-                            activeTab === "medical"
-                                ? "border-primary-600 text-primary-600 dark:text-primary-400 dark:border-primary-400"
-                                : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-                        }`}
-                    >
-                        <IconHeartbeat size={16} />
-                        <span>Rekam Medis &amp; Catatan Sesi</span>
-                        <span
-                            className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold ${
+                    {canAccessMedicalTab && (
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab("medical")}
+                            className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors ${
                                 activeTab === "medical"
-                                    ? "bg-primary-100 text-primary-700 dark:bg-primary-900/50 dark:text-primary-300"
-                                    : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                                    ? "border-primary-600 text-primary-600 dark:text-primary-400 dark:border-primary-400"
+                                    : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
                             }`}
                         >
-                            {recordsCount}
-                        </span>
-                    </button>
+                            <IconHeartbeat size={16} />
+                            <span>Rekam Medis &amp; Catatan Sesi</span>
+                            <span
+                                className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold ${
+                                    activeTab === "medical"
+                                        ? "bg-primary-100 text-primary-700 dark:bg-primary-900/50 dark:text-primary-300"
+                                        : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                                }`}
+                            >
+                                {recordsCount}
+                            </span>
+                        </button>
+                    )}
                 </div>
 
                 {/* TAB 1: KUESIONER AWAL (Konten asli, tidak diubah) */}
@@ -501,7 +520,7 @@ export default function CustomerHealthModal({
                 )}
 
                 {/* TAB 2: REKAM MEDIS & CATATAN SESI */}
-                {activeTab === "medical" && (
+                {activeTab === "medical" && canAccessMedicalTab && (
                     <div className="flex-1 overflow-y-auto p-6 space-y-5">
                         {!customer.id ? (
                             <div className="text-center py-10 text-slate-500">
@@ -537,8 +556,8 @@ export default function CustomerHealthModal({
                                         <select
                                             value={riskLevel}
                                             onChange={(e) => handleRiskLevelChange(e.target.value)}
-                                            disabled={isSavingRisk}
-                                            className="w-full sm:w-auto sm:min-w-[190px] h-10 pl-3 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+                                            disabled={isSavingRisk || !canEdit}
+                                            className="w-full sm:w-auto sm:min-w-[190px] h-10 pl-3 pr-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                                         >
                                             {RISK_LEVEL_OPTIONS.map((opt) => (
                                                 <option key={opt.value} value={opt.value}>
@@ -550,6 +569,7 @@ export default function CustomerHealthModal({
                                 </div>
 
                                 {/* Form Ringkas + Tambah Catatan Sesi Baru */}
+                                {canCreate && (
                                 <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
                                     <button
                                         type="button"
@@ -726,6 +746,7 @@ export default function CustomerHealthModal({
                                         </form>
                                     )}
                                 </div>
+                                )}
 
                                 {/* Timeline Riwayat Catatan */}
                                 <div>

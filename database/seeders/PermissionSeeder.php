@@ -59,6 +59,9 @@ class PermissionSeeder extends Seeder
             // questionnaires
             'questions-access', 'questions-create', 'questions-edit', 'questions-delete',
 
+            // medical records
+            'medical-records-access', 'medical-records-create', 'medical-records-edit', 'medical-records-delete',
+
             // authorizations
             'authorization-cancel-transactions',
 

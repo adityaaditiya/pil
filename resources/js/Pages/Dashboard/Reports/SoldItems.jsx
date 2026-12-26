@@ -248,16 +248,14 @@ const SoldItems = ({ soldItems, summary, filters, cashiers, customers, categorie
                                         className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200"
                                     />
                                 </div>
-                                <div>
+                                <div className="min-w-0">
                                     <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
                                         Kategori
                                     </label>
                                     <select
                                         value={filterData.category_id}
-                                        onChange={(e) =>
-                                            handleChange("category_id", e.target.value)
-                                        }
-                                        className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200"
+                                        onChange={(e) => handleChange("category_id", e.target.value)}
+                                        className="w-full h-11 pl-3 pr-10 truncate rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
                                     >
                                         <option value="">Semua kategori</option>
                                         {(categories ?? []).map((category) => (

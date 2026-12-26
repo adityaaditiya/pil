@@ -38,7 +38,7 @@ export default function Navbar({ navItems = defaultNavItems, currentKey = null }
     ];
 
     return (
-        <nav className="sticky top-0 z-50 border-b border-primary-100 bg-wellness-soft/95 backdrop-blur">
+        <nav className="sticky top-0 z-50 border-b border-primary-100 bg-wellness-soft shadow-sm">
             <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 md:px-6">
                 <div className="flex items-center gap-3">
                    {studioLogoImage ? (

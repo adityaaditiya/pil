@@ -89,7 +89,7 @@ class SoldItemsReportController extends Controller
             TransactionDetail::query()
                 ->with([
                     'product:id,title',
-                    'transaction:id,invoice,created_at,cashier_id,customer_id',
+                    'transaction:id,invoice,created_at,cashier_id,customer_id,discount',
                     'transaction.customer:id,name',
                 ])
                 ->leftJoin('products', 'products.id', '=', 'transaction_details.product_id')
@@ -118,7 +118,16 @@ class SoldItemsReportController extends Controller
             ];
         })->all();
 
-        return $this->downloadExcel('laporan-barang-terjual.xls', $headers, $rows);
+        ['recap_rows' => $recapRows, 'footer_lines' => $footerLines] = $this->buildRecapAndTotals($soldItems);
+
+        return $this->downloadExcel(
+            'laporan-barang-terjual.xls',
+            $headers,
+            $rows,
+            ['No', 'Nama Produk', 'Total Terjual', 'Total Penjualan'],
+            $recapRows,
+            $footerLines
+        );
     }
 
     /**
@@ -140,7 +149,7 @@ class SoldItemsReportController extends Controller
             TransactionDetail::query()
                 ->with([
                     'product:id,title',
-                    'transaction:id,invoice,created_at,cashier_id,customer_id',
+                    'transaction:id,invoice,created_at,cashier_id,customer_id,discount',
                     'transaction.customer:id,name',
                 ])
                 ->leftJoin('products', 'products.id', '=', 'transaction_details.product_id')
@@ -164,53 +173,22 @@ class SoldItemsReportController extends Controller
             ];
         })->all();
 
-        $totalItems = (int) $soldItems->sum(fn ($item) => (int) ($item->qty ?? 0));
-        $totalPrice = (int) $soldItems->sum(fn ($item) => (int) ($item->price ?? 0));
-
-        $recapItems = $soldItems
-            ->groupBy(fn ($item) => mb_strtolower(trim((string) ($item->product?->title ?? '-'))))
-            ->map(function ($items) {
-                $firstItem = $items->first();
-                $title = trim((string) ($firstItem?->product?->title ?? '-'));
-
-                return [
-                    'title' => $title !== '' ? $title : '-',
-                    'total_qty' => (int) $items->sum(fn ($item) => (int) ($item->qty ?? 0)),
-                    'total_price' => (int) $items->sum(fn ($item) => (int) ($item->price ?? 0)),
-                ];
-            })
-            ->sortBy(fn ($item) => mb_strtolower($item['title']))
-            ->values();
-
-        $recapRows = $recapItems->values()->map(function ($item, $index) {
-            return [
-                $index + 1,
-                $item['title'],
-                $item['total_qty'],
-                $this->formatCurrency($item['total_price']),
-            ];
-        })->all();
+        ['recap_rows' => $recapRows, 'footer_lines' => $footerLines] = $this->buildRecapAndTotals($soldItems);
 
         $sections = [
             [
                 'title' => 'Detail Penjualan Produk',
                 'headers' => $headers,
                 'rows' => $rows,
-                // 'footer_lines' => [
-                //     'Total Barang Terjual: ' . $totalItems,
-                //     'Total Harga: ' . $this->formatCurrency($totalPrice),
-                // ],
                 'column_widths' => [0.55, 1.35, 3.25, 0.85, 1.5, 2.0],
             ],
             [
                 'title' => 'Rekap Penjualan per Produk',
                 'headers' => ['No', 'Nama Produk', 'Total Terjual', 'Total Penjualan'],
                 'rows' => $recapRows,
-                'footer_lines' => [
-                    'Total Barang Terjual: ' . $totalItems,
-                    'Total Harga: ' . $this->formatCurrency($totalPrice),
-                ],
+                'footer_lines' => $footerLines,
                 'column_widths' => [0.6, 3.5, 1.2, 1.8],
+                'page_break_before' => true,
             ],
         ];
 
@@ -250,9 +228,65 @@ class SoldItemsReportController extends Controller
             ->when($filters['end_date'] ?? null, fn ($q, $end) => $q->whereHas('transaction', fn ($trx) => $trx->whereDate('created_at', '<=', $end)));
     }
 
-    protected function downloadExcel(string $filename, array $headers, array $rows)
+    protected function buildRecapAndTotals($soldItems): array
     {
-        return response()->streamDownload(function () use ($headers, $rows) {
+        $totalItems = (int) $soldItems->sum(fn ($item) => (int) ($item->qty ?? 0));
+        $totalGross = (int) $soldItems->sum(fn ($item) => (int) ($item->price ?? 0));
+        $totalDiscount = (int) $soldItems
+            ->pluck('transaction')
+            ->filter()
+            ->unique('id')
+            ->sum(fn ($transaction) => (int) ($transaction->discount ?? 0));
+        $totalNet = max(0, $totalGross - $totalDiscount);
+
+        $recapItems = $soldItems
+            ->groupBy(fn ($item) => mb_strtolower(trim((string) ($item->product?->title ?? '-'))))
+            ->map(function ($items) {
+                $firstItem = $items->first();
+                $title = trim((string) ($firstItem?->product?->title ?? '-'));
+
+                return [
+                    'title' => $title !== '' ? $title : '-',
+                    'total_qty' => (int) $items->sum(fn ($item) => (int) ($item->qty ?? 0)),
+                    'total_price' => (int) $items->sum(fn ($item) => (int) ($item->price ?? 0)),
+                ];
+            })
+            ->sortBy(fn ($item) => mb_strtolower($item['title']))
+            ->values();
+
+        $recapRows = $recapItems->values()->map(function ($item, $index) {
+            return [
+                $index + 1,
+                $item['title'],
+                $item['total_qty'],
+                $this->formatCurrency($item['total_price']),
+            ];
+        })->all();
+
+        $footerLines = [
+            'Total Barang Terjual: ' . $totalItems,
+            'Total Penjualan Kotor (Subtotal): ' . $this->formatCurrency($totalGross),
+            'Total Diskon Diberikan: ' . $this->formatCurrency($totalDiscount),
+            'Total Pendapatan Bersih: ' . $this->formatCurrency($totalNet),
+        ];
+
+        return [
+            'recap_rows' => $recapRows,
+            'footer_lines' => $footerLines,
+        ];
+    }
+
+    protected function downloadExcel(
+        string $filename,
+        array $headers,
+        array $rows,
+        array $recapHeaders = [],
+        array $recapRows = [],
+        array $footerLines = []
+    ) {
+        return response()->streamDownload(function () use ($headers, $rows, $recapHeaders, $recapRows, $footerLines) {
+            echo '<meta charset="UTF-8">';
+            echo '<h3>Detail Penjualan Produk</h3>';
             echo '<table border="1"><thead><tr>';
             foreach ($headers as $header) {
                 echo '<th>' . e($header) . '</th>';
@@ -266,6 +300,33 @@ class SoldItemsReportController extends Controller
                 echo '</tr>';
             }
             echo '</tbody></table>';
+
+            if (count($recapHeaders) > 0) {
+                echo '<br>';
+                echo '<h3>Rekap Penjualan per Produk</h3>';
+                echo '<table border="1"><thead><tr>';
+                foreach ($recapHeaders as $header) {
+                    echo '<th>' . e($header) . '</th>';
+                }
+                echo '</tr></thead><tbody>';
+                foreach ($recapRows as $row) {
+                    echo '<tr>';
+                    foreach ($row as $cell) {
+                        echo '<td>' . e((string) $cell) . '</td>';
+                    }
+                    echo '</tr>';
+                }
+                echo '</tbody></table>';
+            }
+
+            if (count($footerLines) > 0) {
+                echo '<br>';
+                echo '<table><tbody>';
+                foreach ($footerLines as $line) {
+                    echo '<tr><td colspan="' . max(count($recapHeaders), 1) . '"><strong>' . e($line) . '</strong></td></tr>';
+                }
+                echo '</tbody></table>';
+            }
         }, $filename, [
             'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
         ]);

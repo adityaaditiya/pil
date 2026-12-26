@@ -211,15 +211,6 @@ const Sales = ({
             icon: <IconReceipt2 />,
             gradient: "from-primary-500 to-primary-700",
         },
-        // {
-        //     title: "Total Profit",
-        //     value: formatCurrency(safeSummary.profit_total),
-        //     description: `Rata-rata ${formatCurrency(
-        //         safeSummary.average_order
-        //     )}`,
-        //     icon: <IconCoin />,
-        //     gradient: "from-success-500 to-success-700",
-        // },
         {
             title: "Item Terjual",
             value: safeSummary.items_sold.toLocaleString("id-ID"),
@@ -278,13 +269,14 @@ const Sales = ({
                     ))}
                 </div>
 
-                {/* Filters Panel */}
+                {/* Filters Panel (2 Baris Compact, Tombol Sejajar di Baris ke-2) */}
                 {showFilters && (
-                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 animate-slide-up">
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 animate-slide-up">
                         <form onSubmit={applyFilters}>
-                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                                {/* Baris 1 */}
                                 <div>
-                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1 whitespace-nowrap">
                                         Tanggal Mulai
                                     </label>
                                     <input
@@ -296,11 +288,11 @@ const Sales = ({
                                                 e.target.value
                                             )
                                         }
-                                        className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+                                        className="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1 whitespace-nowrap">
                                         Tanggal Akhir
                                     </label>
                                     <input
@@ -312,16 +304,16 @@ const Sales = ({
                                                 e.target.value
                                             )
                                         }
-                                        className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+                                        className="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1 whitespace-nowrap">
                                         Pencarian
                                     </label>
                                     <input
                                         type="text"
-                                        placeholder="Cari invoice, produk, nominal, pelanggan, kasir, dll..."
+                                        placeholder="Cari invoice, produk, pelanggan..."
                                         value={filterData.invoice}
                                         onChange={(e) =>
                                             handleChange(
@@ -329,65 +321,86 @@ const Sales = ({
                                                 e.target.value
                                             )
                                         }
-                                        className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+                                        className="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1 whitespace-nowrap">
                                         Kasir
                                     </label>
                                     <select
-                                        value={filterData.cashier_id} // Sesuaikan key state ini dengan properti di filterData Anda (misal: cashier_id atau user_id)
+                                        value={filterData.cashier_id}
                                         onChange={(e) =>
-                                            handleChange("cashier_id", e.target.value) // Sesuaikan key state di sini juga
+                                            handleChange(
+                                                "cashier_id",
+                                                e.target.value
+                                            )
                                         }
-                                        className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+                                        className="w-full h-9 pl-3 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
                                     >
                                         <option value="">Semua kasir</option>
                                         {(cashiers ?? []).map((cashier) => (
-                                            <option key={cashier.id} value={cashier.id}>
-                                                {cashier.name} {/* Sesuaikan jika properti nama kasir Anda berbeda, misal cashier.username */}
+                                            <option
+                                                key={cashier.id}
+                                                value={cashier.id}
+                                            >
+                                                {cashier.name}
                                             </option>
                                         ))}
                                     </select>
                                 </div>
+
+                                {/* Baris 2 */}
                                 <div>
-                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1 whitespace-nowrap">
                                         Kategori
                                     </label>
                                     <select
                                         value={filterData.category_id}
                                         onChange={(e) =>
-                                            handleChange("category_id", e.target.value)
+                                            handleChange(
+                                                "category_id",
+                                                e.target.value
+                                            )
                                         }
-                                        className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+                                        className="w-full h-9 pl-3 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
                                     >
                                         <option value="">Semua kategori</option>
                                         {(categories ?? []).map((category) => (
-                                            <option key={category.id} value={category.id}>
+                                            <option
+                                                key={category.id}
+                                                value={category.id}
+                                            >
                                                 {category.name}
                                             </option>
                                         ))}
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1 whitespace-nowrap">
                                         Shift
                                     </label>
                                     <select
                                         value={filterData.shift}
                                         onChange={(e) =>
-                                            handleChange("shift", e.target.value)
+                                            handleChange(
+                                                "shift",
+                                                e.target.value
+                                            )
                                         }
-                                        className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+                                        className="w-full h-9 pl-3 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
                                     >
                                         <option value="">Semua shift</option>
-                                        <option value="pagi">Shift Pagi (06:00 - 15:00)</option>
-                                        <option value="malam">Shift Malam (15:00 - 00:00)</option>
+                                        <option value="pagi">
+                                            Shift Pagi (06:00 - 15:00)
+                                        </option>
+                                        <option value="malam">
+                                            Shift Malam (15:00 - 00:00)
+                                        </option>
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1 whitespace-nowrap">
                                         Metode Pembayaran
                                     </label>
                                     <select
@@ -398,42 +411,46 @@ const Sales = ({
                                                 e.target.value
                                             )
                                         }
-                                        className="w-full h-11 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
+                                        className="w-full h-9 pl-3 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all"
                                     >
-                                        <option value="">Semua metode pembayaran</option>
-                                        {(paymentMethods ?? []).map((method) => (
-                                            <option key={method} value={method}>
-                                                {formatPaymentMethodLabel(method)}
-                                            </option>
-                                        ))}
+                                        <option value="">
+                                            Semua metode pembayaran
+                                        </option>
+                                        {(paymentMethods ?? []).map(
+                                            (method) => (
+                                                <option
+                                                    key={method}
+                                                    value={method}
+                                                >
+                                                    {formatPaymentMethodLabel(
+                                                        method
+                                                    )}
+                                                </option>
+                                            )
+                                        )}
                                     </select>
                                 </div>
-                                {/* <InputSelect
-                                    label="Pelanggan"
-                                    data={customers}
-                                    selected={selectedCustomer}
-                                    setSelected={handleSelectCustomer}
-                                    placeholder="Semua pelanggan"
-                                    searchable
-                                /> */}
-                            </div>
-                            <div className="flex justify-end gap-2 mt-4">
-                                {hasActiveFilters && (
+
+                                {/* Tombol X & Terapkan Sejajar di Kolom ke-4 Baris ke-2 */}
+                                <div className="flex items-center gap-2">
+                                    {hasActiveFilters && (
+                                        <button
+                                            type="button"
+                                            onClick={resetFilters}
+                                            title="Reset Filter"
+                                            className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center justify-center shrink-0"
+                                        >
+                                            <IconX size={16} />
+                                        </button>
+                                    )}
                                     <button
-                                        type="button"
-                                        onClick={resetFilters}
-                                        className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                                        type="submit"
+                                        className="flex-1 h-9 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-primary-500 hover:bg-primary-600 text-white text-xs font-medium transition-colors"
                                     >
-                                        <IconX size={18} />
+                                        <IconSearch size={15} />
+                                        Terapkan
                                     </button>
-                                )}
-                                <button
-                                    type="submit"
-                                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-primary-500 hover:bg-primary-600 text-white font-medium transition-colors"
-                                >
-                                    <IconSearch size={18} />
-                                    Terapkan
-                                </button>
+                                </div>
                             </div>
                         </form>
                     </div>
@@ -446,26 +463,22 @@ const Sales = ({
                             <div className="overflow-x-auto">
                                 <table className="w-full">
                                     <thead>
-                                    <tr className="border-b border-slate-100 dark:border-slate-800">
-                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
-                                            No
-                                        </th>
-                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
-                                            Tanggal
-                                        </th>
-                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
-                                            Invoice
-                                        </th>
-                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
-                                            Produk
-                                        </th>
-                                    
-                                        <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
-                                            Pelanggan
+                                        <tr className="border-b border-slate-100 dark:border-slate-800">
+                                            <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
+                                                No
                                             </th>
-                                            {/* <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
-                                                Kasir
-                                            </th> */}
+                                            <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
+                                                Tanggal
+                                            </th>
+                                            <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
+                                                Invoice
+                                            </th>
+                                            <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
+                                                Produk
+                                            </th>
+                                            <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
+                                                Pelanggan
+                                            </th>
                                             <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                                                 Metode Pembayaran
                                             </th>
@@ -478,9 +491,6 @@ const Sales = ({
                                             <th className="px-4 py-4 text-right text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                                                 Total
                                             </th>
-                                            {/* <th className="px-4 py-4 text-right text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
-                                                Profit
-                                            </th> */}
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -495,37 +505,35 @@ const Sales = ({
                                                         (currentPage - 1) *
                                                             perPage}
                                                 </td>
-                                            <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">
-                                                {trx.created_at}
-                                            </td>
-                                            <td className="px-4 py-4 text-sm font-semibold text-slate-900 dark:text-white">
-                                                {trx.invoice}
-                                            </td>
-                                            <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">
-                                                {trx.details?.length
-                                                    ? [
-                                                          ...new Set(
-                                                              trx.details
-                                                                  .map(
-                                                                      (detail) =>
-                                                                          detail
-                                                                              ?.product
-                                                                              ?.title
-                                                                  )
-                                                                  .filter(
-                                                                      Boolean
-                                                                  )
-                                                          ),
-                                                      ].join(", ")
-                                                    : "-"}
-                                            </td>
-                                            
+                                                <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">
+                                                    {trx.created_at}
+                                                </td>
+                                                <td className="px-4 py-4 text-sm font-semibold text-slate-900 dark:text-white">
+                                                    {trx.invoice}
+                                                </td>
+                                                <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">
+                                                    {trx.details?.length
+                                                        ? [
+                                                              ...new Set(
+                                                                  trx.details
+                                                                      .map(
+                                                                          (
+                                                                              detail
+                                                                          ) =>
+                                                                              detail
+                                                                                  ?.product
+                                                                                  ?.title
+                                                                      )
+                                                                      .filter(
+                                                                          Boolean
+                                                                      )
+                                                              ),
+                                                          ].join(", ")
+                                                        : "-"}
+                                                </td>
                                                 <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">
                                                     {trx.customer?.name ?? "-"}
                                                 </td>
-                                                {/* <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">
-                                                    {trx.cashier?.name ?? "-"}
-                                                </td> */}
                                                 <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">
                                                     {trx.payment_method ?? "-"}
                                                 </td>
@@ -544,11 +552,6 @@ const Sales = ({
                                                         trx.grand_total ?? 0
                                                     )}
                                                 </td>
-                                                {/* <td className="px-4 py-4 text-right text-sm font-semibold text-success-600 dark:text-success-400">
-                                                    {formatCurrency(
-                                                        trx.total_profit ?? 0
-                                                    )}
-                                                </td> */}
                                             </tr>
                                         ))}
                                     </tbody>

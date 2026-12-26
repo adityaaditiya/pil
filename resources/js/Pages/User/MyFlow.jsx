@@ -6,17 +6,44 @@ import CustomerHealthModal from "@/Components/CustomerHealthModal";
 import {
     IconCalendarEvent,
     IconChecklist,
+    IconChevronLeft,
+    IconChevronRight,
     IconClock,
     IconNotes,
     IconPlayerPlay,
     IconUser,
 } from "@tabler/icons-react";
 
-const applyFilters = (filters) => {
+const applyFilters = (filters, options = {}) => {
     router.get(route("user.my-flow"), filters, {
         preserveState: true,
         replace: true,
+        ...options,
     });
+};
+
+const getPaginationItems = (currentPage, lastPage) => {
+    if (lastPage <= 7) {
+        return Array.from({ length: lastPage }, (_, i) => i + 1);
+    }
+
+    const items = [1];
+    if (currentPage > 3) {
+        items.push("...");
+    }
+
+    const start = Math.max(2, currentPage - 1);
+    const end = Math.min(lastPage - 1, currentPage + 1);
+    for (let i = start; i <= end; i += 1) {
+        items.push(i);
+    }
+
+    if (currentPage < lastPage - 2) {
+        items.push("...");
+    }
+    items.push(lastPage);
+
+    return items;
 };
 
 const formatDate = (date) => {
@@ -83,10 +110,18 @@ const updateAttendance = (bookingType, bookingId, attendanceStatus) => {
     );
 };
 
-export default function MyFlow({ sessions = [], stats = {}, filters = {}, classTypeOptions = {} }) {
+export default function MyFlow({ sessions = {}, stats = {}, filters = {}, classTypeOptions = {} }) {
     const [selectedQuestionnaire, setSelectedQuestionnaire] = useState(null);
     const [riskOverrides, setRiskOverrides] = useState({});
     const [recordsCountOverrides, setRecordsCountOverrides] = useState({});
+
+    const sessionList = Array.isArray(sessions) ? sessions : sessions?.data || [];
+    const currentPage = Number(sessions?.current_page || 1);
+    const lastPage = Number(sessions?.last_page || 1);
+    const totalSessions = Number(sessions?.total ?? sessionList.length);
+    const fromItem = Number(sessions?.from ?? (sessionList.length > 0 ? 1 : 0));
+    const toItem = Number(sessions?.to ?? sessionList.length);
+    const paginationItems = getPaginationItems(currentPage, lastPage);
 
     const getClientRiskLevel = (client) =>
         (client.customer_id && riskOverrides[client.customer_id]) ||
@@ -97,7 +132,25 @@ export default function MyFlow({ sessions = [], stats = {}, filters = {}, classT
         applyFilters({
             ...filters,
             [key]: value,
+            page: 1,
         });
+    };
+
+    const handlePageChange = (page) => {
+        if (page < 1 || page > lastPage || page === currentPage) return;
+        applyFilters(
+            {
+                ...filters,
+                page,
+            },
+            {
+                preserveScroll: false,
+                replace: false,
+                onSuccess: () => {
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                },
+            }
+        );
     };
 
     const resetFilters = () => {
@@ -106,6 +159,7 @@ export default function MyFlow({ sessions = [], stats = {}, filters = {}, classT
             end_date: "",
             class_type: "",
             upcoming_only: false,
+            page: 1,
         });
     };
 
@@ -239,13 +293,31 @@ export default function MyFlow({ sessions = [], stats = {}, filters = {}, classT
                         </div>
                     </div>
 
-                    {sessions.length === 0 ? (
+                    {sessionList.length === 0 ? (
                         <div className="rounded-3xl border border-primary-100 bg-white p-8 text-center shadow-sm">
                             <p className="font-semibold text-slate-700">Belum ada jadwal.</p>
                         </div>
                     ) : (
-                        <div className="grid gap-5">
-                            {sessions.map((session) => (
+                        <>
+                            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-500">
+                                <p>
+                                    Menampilkan{" "}
+                                    <span className="font-semibold text-slate-700">{fromItem}</span>
+                                    –
+                                    <span className="font-semibold text-slate-700">{toItem}</span>{" "}
+                                    dari{" "}
+                                    <span className="font-semibold text-slate-700">{totalSessions}</span>{" "}
+                                    sesi
+                                </p>
+                                {lastPage > 1 && (
+                                    <p className="font-medium text-slate-600">
+                                        Halaman {currentPage} dari {lastPage}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="grid gap-5">
+                                {sessionList.map((session) => (
                                 <article key={`${session.session_type}-${session.id}`} className="rounded-3xl border border-primary-100 bg-white p-6 shadow-sm">
                                     <div className="mb-4 flex flex-wrap items-center gap-2">
                                         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${indicatorStyle[session.indicator] || indicatorStyle.class}`}>
@@ -318,25 +390,71 @@ export default function MyFlow({ sessions = [], stats = {}, filters = {}, classT
 
                                                             <button
                                                                 type="button"
-                                                                onClick={() => openQuestionnaire(client)}
-                                                                className="relative rounded-full border border-sky-200 px-3 py-1 text-xs font-semibold text-sky-700 hover:bg-sky-50"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    openQuestionnaire(client);
+                                                                }}
+                                                                title="Kuesioner & Rekam Medis"
+                                                                aria-label="Kuesioner & Rekam Medis"
+                                                                className={`group relative inline-flex h-11 w-11 md:h-auto md:w-auto shrink-0 cursor-pointer items-center justify-center rounded-xl border p-0 md:px-3.5 md:py-2 text-xs font-semibold shadow-sm transition-all duration-150 ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 focus-visible:ring-offset-2 ${
+                                                                    getClientRiskLevel(client) === "high"
+                                                                        ? "border-rose-200 bg-rose-50/90 text-rose-700 hover:border-rose-300 hover:bg-rose-100 hover:text-rose-800"
+                                                                        : getClientRiskLevel(client) === "medium"
+                                                                          ? "border-amber-200 bg-amber-50/90 text-amber-800 hover:border-amber-300 hover:bg-amber-100 hover:text-amber-900"
+                                                                          : "border-primary-200/80 bg-primary-50/80 text-primary-700 hover:border-primary-300 hover:bg-primary-100 hover:text-primary-800"
+                                                                }`}
                                                             >
-                                                                <span className="inline-flex items-center gap-1">
-                                                                    <IconNotes size={14} />
-                                                                    Kuesioner
+                                                                <span className="inline-flex items-center gap-1.5">
+                                                                    <IconNotes
+                                                                        size={18}
+                                                                        strokeWidth={1.85}
+                                                                        className="md:h-4 md:w-4 transition-transform duration-150 group-hover:scale-105"
+                                                                    />
+                                                                    <span className="hidden md:inline whitespace-nowrap">
+                                                                        Kuesioner &amp; Rekam Medis
+                                                                    </span>
                                                                 </span>
-                                                                {getClientRiskLevel(client) === "high" && (
-                                                                    <span
-                                                                        title="Risiko Tinggi"
-                                                                        className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white"
-                                                                    />
-                                                                )}
-                                                                {getClientRiskLevel(client) === "medium" && (
-                                                                    <span
-                                                                        title="Perlu Penanganan"
-                                                                        className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white"
-                                                                    />
-                                                                )}
+                                                                {(() => {
+                                                                    const riskLevel = getClientRiskLevel(client);
+                                                                    const hasQuestionnaire =
+                                                                        Array.isArray(client.questionnaire_answers) &&
+                                                                        client.questionnaire_answers.some(
+                                                                            (item) => String(item?.answer ?? "").trim() !== ""
+                                                                        );
+                                                                    const showMedicalDot =
+                                                                        riskLevel === "high" || riskLevel === "medium";
+                                                                    const showQuestionnaireWarningDot = !hasQuestionnaire;
+
+                                                                    if (!showMedicalDot && !showQuestionnaireWarningDot) {
+                                                                        return null;
+                                                                    }
+
+                                                                    return (
+                                                                        <span className="absolute -top-1.5 -right-1.5 flex items-center gap-1">
+                                                                            {showQuestionnaireWarningDot && (
+                                                                                <span
+                                                                                    title="Belum mengisi kuesioner"
+                                                                                    aria-label="Belum mengisi kuesioner"
+                                                                                    className="h-2.5 w-2.5 rounded-full bg-warning-500 ring-2 ring-white"
+                                                                                />
+                                                                            )}
+                                                                            {riskLevel === "high" && (
+                                                                                <span
+                                                                                    title="Risiko Tinggi"
+                                                                                    aria-label="Risiko Tinggi"
+                                                                                    className="h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white"
+                                                                                />
+                                                                            )}
+                                                                            {riskLevel === "medium" && (
+                                                                                <span
+                                                                                    title="Perlu Penanganan"
+                                                                                    aria-label="Perlu Penanganan"
+                                                                                    className="h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-white"
+                                                                                />
+                                                                            )}
+                                                                        </span>
+                                                                    );
+                                                                })()}
                                                             </button>
                                                         </div>
                                                     </div>
@@ -348,7 +466,78 @@ export default function MyFlow({ sessions = [], stats = {}, filters = {}, classT
                                     </div>
                                 </article>
                             ))}
-                        </div>
+                            </div>
+
+                            {lastPage > 1 && (
+                                <nav
+    aria-label="Navigasi halaman jadwal"
+    className="mt-8 flex items-center justify-center rounded-2xl border border-primary-100 bg-white px-2.5 py-3 shadow-sm sm:justify-between sm:px-4 sm:py-3.5"
+>
+    <p className="hidden text-xs text-slate-500 sm:block sm:text-sm">
+        Menampilkan{" "}
+        <span className="font-semibold text-slate-800">
+            {fromItem}–{toItem}
+        </span>{" "}
+        dari{" "}
+        <span className="font-semibold text-slate-800">
+            {totalSessions}
+        </span>{" "}
+        sesi
+    </p>
+
+    <div className="flex max-w-full items-center gap-1 overflow-x-auto py-0.5 sm:gap-1.5">
+        <button
+            type="button"
+            onClick={() => handlePageChange(currentPage - 1)}
+            disabled={currentPage <= 1}
+            aria-label="Halaman sebelumnya"
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-xl border border-primary-200/80 bg-white px-2.5 text-xs font-semibold text-slate-700 whitespace-nowrap transition-all duration-150 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-800 active:scale-95 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 sm:h-10 sm:px-3"
+        >
+            <IconChevronLeft size={15} className="shrink-0" />
+            <span>Sebelumnya</span>
+        </button>
+
+        <div className="flex items-center gap-1">
+            {paginationItems.map((item, idx) =>
+                item === "..." ? (
+                    <span
+                        key={`ellipsis-${idx}`}
+                        className="inline-flex h-9 w-6 shrink-0 items-center justify-center text-xs font-semibold text-slate-400 sm:h-10 sm:w-8"
+                    >
+                        …
+                    </span>
+                ) : (
+                    <button
+                        key={item}
+                        type="button"
+                        onClick={() => handlePageChange(item)}
+                        aria-current={item === currentPage ? "page" : undefined}
+                        className={`inline-flex h-9 min-w-[32px] shrink-0 cursor-pointer items-center justify-center rounded-xl px-2 text-xs font-semibold whitespace-nowrap transition-all duration-150 active:scale-95 sm:h-10 sm:min-w-[40px] sm:px-2.5 ${
+                            item === currentPage
+                                ? "bg-primary-600 text-white shadow-sm shadow-primary-600/30"
+                                : "border border-transparent text-slate-600 hover:border-primary-200 hover:bg-primary-50 hover:text-primary-800"
+                        }`}
+                    >
+                        {item}
+                    </button>
+                )
+            )}
+        </div>
+
+        <button
+            type="button"
+            onClick={() => handlePageChange(currentPage + 1)}
+            disabled={currentPage >= lastPage}
+            aria-label="Halaman berikutnya"
+            className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-xl border border-primary-200/80 bg-white px-2.5 text-xs font-semibold text-slate-700 whitespace-nowrap transition-all duration-150 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-800 active:scale-95 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 sm:h-10 sm:px-3"
+        >
+            <span>Berikutnya</span>
+            <IconChevronRight size={15} className="shrink-0" />
+        </button>
+    </div>
+</nav>
+                            )}
+                        </>
                     )}
                 </section>
             </div>

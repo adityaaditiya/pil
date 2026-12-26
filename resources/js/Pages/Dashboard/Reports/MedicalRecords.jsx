@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Head, router } from "@inertiajs/react";
+import { Head, router, usePage } from "@inertiajs/react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import Pagination from "@/Components/Dashboard/Pagination";
 import CustomerHealthModal, {
@@ -57,6 +57,10 @@ const defaultFilterState = {
 const castFilterString = (value) => (typeof value === "number" ? String(value) : value ?? "");
 
 const MedicalRecords = ({ records, summary, trainers = [], filters }) => {
+    const { auth } = usePage().props;
+    const canViewMedicalDetail = Boolean(
+        auth?.super || auth?.permissions?.["medical-records-access"]
+    );
     const [showFilters, setShowFilters] = useState(false);
     const [selectedCustomer, setSelectedCustomer] = useState(null);
     const [filterData, setFilterData] = useState({
@@ -334,9 +338,11 @@ const MedicalRecords = ({ records, summary, trainers = [], filters }) => {
                                         <th className="px-4 py-4 text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                                             Status Progres
                                         </th>
-                                        <th className="px-4 py-4 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
-                                            Aksi
-                                        </th>
+                                        {canViewMedicalDetail && (
+                                            <th className="px-4 py-4 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
+                                                Aksi
+                                            </th>
+                                        )}
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -398,18 +404,20 @@ const MedicalRecords = ({ records, summary, trainers = [], filters }) => {
                                                         item.progress_status}
                                                 </span>
                                             </td>
-                                            <td className="px-4 py-4 text-center whitespace-nowrap">
-                                                {item.customer && (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setSelectedCustomer(item.customer)}
-                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary-50 text-primary-700 hover:bg-primary-100 border border-primary-200 dark:bg-primary-950/50 dark:text-primary-300 dark:border-primary-800 dark:hover:bg-primary-900/50 text-xs font-semibold transition-colors"
-                                                    >
-                                                        <IconEye size={15} />
-                                                        Detail
-                                                    </button>
-                                                )}
-                                            </td>
+                                            {canViewMedicalDetail && (
+                                                <td className="px-4 py-4 text-center whitespace-nowrap">
+                                                    {item.customer && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setSelectedCustomer(item.customer)}
+                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary-50 text-primary-700 hover:bg-primary-100 border border-primary-200 dark:bg-primary-950/50 dark:text-primary-300 dark:border-primary-800 dark:hover:bg-primary-900/50 text-xs font-semibold transition-colors"
+                                                        >
+                                                            <IconEye size={15} />
+                                                            Detail
+                                                        </button>
+                                                    )}
+                                                </td>
+                                            )}
                                         </tr>
                                     ))}
                                 </tbody>

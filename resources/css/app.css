@@ -37,3 +37,13 @@ body {
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;  /* Firefox */
 }
+
+@media print {
+  html,
+  body,
+  body.dark {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color-scheme: light !important;
+  }
+}

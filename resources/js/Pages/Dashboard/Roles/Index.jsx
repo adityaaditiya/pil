@@ -98,6 +98,7 @@ const CRUD_MODULES = [
     { key: "membership-plans", label: "Membership Plans" },
     { key: "memberships", label: "Memberships", actions: ["access", "create", "delete"] },
     { key: "questions", label: "Questions" },
+    { key: "medical-records", label: "Rekam Medis & Catatan Sesi" },
 ];
 
 const NON_CRUD_MODULES = {
@@ -130,6 +131,7 @@ const NON_CRUD_MODULES = {
         "report-authorizations-access",
         "report-stock-mutations-access",
         "report-trainers-access",
+        "report-medical-records-access",
         "profits-access",
     ],
     "General & Studio": [
